@@ -4,7 +4,7 @@
 //    hard refresh;
 // 3. reload on later logins and clear everything on logout.
 export default defineNuxtPlugin(async () => {
-  const { fetchMe, isAuthenticated } = useAuth();
+  const { fetchMe, isAuthenticated, authError } = useAuth();
   const lists = useLists();
   const colors = useTagColors();
   const trash = useDeletedItems();
@@ -30,4 +30,25 @@ export default defineNuxtPlugin(async () => {
       invitations.reset();
     }
   });
+
+  // If a retry after a transient error reveals a genuine 401/403, redirect to /auth.
+  const router = useRouter();
+  watch(authError, (err, prev) => {
+    if (prev && !err && !isAuthenticated.value) {
+      const current = router.currentRoute.value;
+      if (current.path !== "/auth") {
+        router.push({ path: "/auth", query: { redirect: current.fullPath } });
+      }
+    }
+  });
+
+  // Automatically recover when connectivity returns after a transient boot failure.
+  if (import.meta.client) {
+    window.addEventListener("online", () => {
+      if (authError.value) fetchMe(0);
+      else if (isAuthenticated.value && lists.loadError.value) {
+        Promise.all([lists.load(0), colors.load(), invitations.load()]);
+      }
+    });
+  }
 });

@@ -27,8 +27,30 @@ const toggleDark = () => {
 };
 
 const router = useRouter();
-const { isAuthenticated, logout } = useAuth();
-const { count: invitationCount } = useInvitations();
+const { isAuthenticated, authError, checking, fetchMe, logout } = useAuth();
+const lists = useLists();
+const colors = useTagColors();
+const invitations = useInvitations();
+const { count: invitationCount } = invitations;
+const retrying = ref(false);
+const showConnectionError = computed(
+  () => authError.value || (isAuthenticated.value && lists.loadError.value && !lists.loaded.value),
+);
+const showInitialLoading = computed(
+  () => isAuthenticated.value && !lists.loaded.value && !lists.loadError.value,
+);
+const retryConnection = async () => {
+  retrying.value = true;
+  try {
+    if (authError.value) {
+      await fetchMe(0);
+    } else if (isAuthenticated.value && lists.loadError.value) {
+      await Promise.all([lists.load(0), colors.load(), invitations.load()]);
+    }
+  } finally {
+    retrying.value = false;
+  }
+};
 const onLogout = async () => {
   await logout();
   await router.push("/auth");
@@ -123,7 +145,29 @@ useHead({
     </header>
 
     <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4">
-      <NuxtPage />
+      <div
+        v-if="showConnectionError"
+        class="flex flex-1 flex-col items-center justify-center gap-4 py-12 text-center"
+      >
+        <UIcon name="i-heroicons-signal-slash" class="size-10 text-amber-500" />
+        <p class="max-w-sm text-sm text-slate-600 dark:text-slate-300">
+          {{ $t("sync.connectionError") }}
+        </p>
+        <UButton
+          icon="i-heroicons-arrow-path"
+          :loading="retrying || checking"
+          :label="$t('sync.retry')"
+          @click="retryConnection"
+        />
+      </div>
+      <div
+        v-else-if="showInitialLoading"
+        class="flex flex-1 items-center justify-center gap-2 py-12 text-sm text-slate-500 dark:text-slate-400"
+      >
+        <UIcon name="i-heroicons-arrow-path" class="size-5 animate-spin" />
+        <span>{{ $t("sync.loading") }}</span>
+      </div>
+      <NuxtPage v-else />
     </main>
 
     <footer class="mt-auto border-t border-slate-400 dark:border-slate-800">

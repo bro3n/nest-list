@@ -62,7 +62,10 @@
     "errorGeneric": "Something went wrong. Please try again."
   },
   "sync": {
-    "paused": "Sync paused — your changes are saved and will be sent automatically."
+    "paused": "Sync paused — your changes are saved and will be sent automatically.",
+    "connectionError": "Couldn't reach the server. Check your connection and try again.",
+    "retry": "Try again",
+    "loading": "Loading…"
   },
   "common": { "darkMode": "Dark mode", "lightMode": "Light mode", "cancel": "Cancel", "done": "Done" },
   "footer": { "copyright": "© {year} Nest List" },

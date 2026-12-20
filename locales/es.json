@@ -62,7 +62,10 @@
     "errorGeneric": "Algo salió mal. Inténtalo de nuevo."
   },
   "sync": {
-    "paused": "Sincronización en pausa: tus cambios se guardan y se enviarán automáticamente."
+    "paused": "Sincronización en pausa: tus cambios se guardan y se enviarán automáticamente.",
+    "connectionError": "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "loading": "Cargando…"
   },
   "common": { "darkMode": "Modo oscuro", "lightMode": "Modo claro", "cancel": "Cancelar", "done": "Hecho" },
   "footer": { "copyright": "© {year} Nest List" },

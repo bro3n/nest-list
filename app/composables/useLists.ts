@@ -1,3 +1,5 @@
+import { REQUEST_TIMEOUT_MS, getHttpStatus, isTimeoutError } from "~/composables/useAuth";
+
 export interface ChecklistItem {
   id: string;
   text: string;
@@ -135,27 +137,52 @@ export const useLists = () => {
 
   const lists = useState<NestList[]>("lists", () => []);
   const loaded = useState<boolean>("lists:loaded", () => false);
+  const loadError = useState<boolean>("lists:error", () => false);
   listsState = lists;
 
-  const load = async () => {
-    if (loaded.value) return;
-    try {
-      lists.value = await $fetch<NestList[]>("/api/lists");
-      loaded.value = true;
-      for (const tag of new Set(lists.value.flatMap((list) => list.tags ?? []))) ensureColor(tag);
-    } catch (e) {
-      console.error("[lists] load failed", e);
+  const load = async (retries = 1, { background = false } = {}) => {
+    if (loaded.value && !background) return;
+    if (!background) loadError.value = false;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        lists.value = await $fetch<NestList[]>("/api/lists", { timeout: REQUEST_TIMEOUT_MS });
+        loaded.value = true;
+        loadError.value = false;
+        for (const tag of new Set(lists.value.flatMap((list) => list.tags ?? []))) ensureColor(tag);
+        return;
+      } catch (e) {
+        const status = getHttpStatus(e);
+        if (status === 401) {
+          if (!background) loadError.value = false;
+          useAuth().user.value = null;
+          if (import.meta.client) {
+            const current = useRouter().currentRoute.value;
+            if (current.path !== "/auth") {
+              await navigateTo({ path: "/auth", query: { redirect: current.fullPath } });
+            }
+          }
+          return;
+        }
+        // Retry only quick failures (micro-drops / 5xx), not full timeouts.
+        if (!isTimeoutError(e) && attempt < retries) {
+          await new Promise((resolve) => setTimeout(resolve, 800 * 2 ** attempt));
+          continue;
+        }
+        if (!background) loadError.value = true;
+        console.error("[lists] load failed", e);
+        return;
+      }
     }
   };
 
   const refresh = async () => {
-    loaded.value = false;
-    await load();
+    await load(0, { background: true });
   };
 
   const reset = () => {
     lists.value = [];
     loaded.value = false;
+    loadError.value = false;
   };
 
   // Featured first, then most recently updated on top within each group.
@@ -295,6 +322,8 @@ export const useLists = () => {
 
   return {
     lists,
+    loaded,
+    loadError,
     sortedLists,
     allTags,
     getList,

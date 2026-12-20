@@ -62,7 +62,10 @@
     "errorGeneric": "出错了，请重试。"
   },
   "sync": {
-    "paused": "同步已暂停 — 你的修改已保存，将自动重新发送。"
+    "paused": "同步已暂停 — 你的修改已保存，将自动重新发送。",
+    "connectionError": "无法连接到服务器。请检查网络后重试。",
+    "retry": "重试",
+    "loading": "加载中…"
   },
   "common": { "darkMode": "深色模式", "lightMode": "浅色模式", "cancel": "取消", "done": "完成" },
   "footer": { "copyright": "© {year} Nest List" },

@@ -62,7 +62,10 @@
     "errorGeneric": "Une erreur est survenue. Veuillez réessayer."
   },
   "sync": {
-    "paused": "Synchronisation en pause — tes modifications sont conservées et renvoyées automatiquement."
+    "paused": "Synchronisation en pause — tes modifications sont conservées et renvoyées automatiquement.",
+    "connectionError": "Impossible de joindre le serveur. Vérifie ta connexion et réessaie.",
+    "retry": "Réessayer",
+    "loading": "Chargement…"
   },
   "common": { "darkMode": "Mode sombre", "lightMode": "Mode clair", "cancel": "Annuler", "done": "Terminé" },
   "footer": { "copyright": "© {year} Nest List" },
