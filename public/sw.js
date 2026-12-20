@@ -1,7 +1,7 @@
 const CACHE_VERSION = "__BUILD_ID__";
 const CACHE_NAME = `nest-list-${CACHE_VERSION}`;
 
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icon-192-v2.png", "/icon-512-v2.png"];
 
 self.addEventListener("install", (event) => {
   // Pre-cache the app shell. Do NOT call skipWaiting() here — the client decides.
