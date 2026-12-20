@@ -8,6 +8,14 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
   nitro: { preset: "cloudflare-pages" },
 
+  // Bundle used icons into the client so offline/error screens (and the rest
+  // of the app) never depend on fetching SVGs over the network.
+  icon: {
+    clientBundle: {
+      scan: true,
+    },
+  },
+
   i18n: {
     locales: [
       { code: "fr", iso: "fr-FR", name: "Français", file: "fr.json" },
