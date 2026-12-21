@@ -4,16 +4,35 @@ import type { DeletedItem } from "~/composables/useDeletedItems";
 const route = useRoute();
 const router = useRouter();
 const { locale } = useI18n();
-const { sorted, remove, clear, load } = useDeletedItems();
+const { sorted, remove, clear, loadList } = useDeletedItems();
 const { getList, appendItem } = useLists();
-
-// Trash is loaded lazily (lists are already loaded at boot).
-onMounted(load);
+const online = useState<boolean>("net:online", () => true);
 
 const id = route.params.id as string;
 const list = computed(() => getList(id));
+const canEdit = computed(() => list.value?.role === "owner" || list.value?.role === "editor");
 const entries = computed(() => sorted.value.filter((entry) => entry.listId === id));
 const showClearConfirm = ref(false);
+
+// Always load fresh trash for this list on mount, then keep shared trash synced
+// via polling while the tab is visible and online.
+const POLL_MS = 3000;
+let pollTimer: ReturnType<typeof setTimeout> | null = null;
+const schedulePoll = () => {
+  pollTimer = setTimeout(async () => {
+    if (list.value?.shared && online.value && !document.hidden) {
+      await loadList(id);
+    }
+    schedulePoll();
+  }, POLL_MS);
+};
+onMounted(() => {
+  if (list.value) loadList(id);
+  schedulePoll();
+});
+onBeforeUnmount(() => {
+  if (pollTimer) clearTimeout(pollTimer);
+});
 
 const formatDate = (iso: string) =>
   new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeStyle: "short" }).format(
@@ -21,11 +40,13 @@ const formatDate = (iso: string) =>
   );
 
 const restore = (entry: DeletedItem) => {
+  if (!canEdit.value) return;
   appendItem(id, entry.text);
   remove(entry.id);
 };
 
 const onClearAll = () => {
+  if (!canEdit.value) return;
   clear(id);
   showClearConfirm.value = false;
 };
@@ -48,7 +69,7 @@ const onClearAll = () => {
         @click="router.push(`/lists/${id}`)"
       />
       <UButton
-        v-if="list && entries.length"
+        v-if="list && canEdit && entries.length"
         icon="i-heroicons-trash"
         color="error"
         variant="soft"
@@ -74,12 +95,23 @@ const onClearAll = () => {
         >
           <div class="min-w-0">
             <p class="truncate text-[0.8rem] font-medium sm:text-base">{{ entry.text }}</p>
-            <p class="truncate text-xs text-slate-500 dark:text-slate-400">
+            <p
+              class="truncate text-xs text-slate-500 dark:text-slate-400"
+              :title="
+                list.shared && entry.deletedByEmail
+                  ? `${formatDate(entry.deletedAt)} · ${entry.deletedByEmail}`
+                  : undefined
+              "
+            >
               {{ formatDate(entry.deletedAt) }}
+              <template v-if="list.shared && entry.deletedByEmail">
+                · {{ entry.deletedByEmail }}
+              </template>
             </p>
           </div>
 
           <UButton
+            v-if="canEdit"
             icon="i-heroicons-arrow-uturn-left"
             size="sm"
             variant="soft"

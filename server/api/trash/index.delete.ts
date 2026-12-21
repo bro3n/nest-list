@@ -1,4 +1,5 @@
-// Clears all trash entries for one list, scoped to the authenticated user.
+// Clears all trash entries for one list. Allowed for owners and editors so
+// shared trash stays in sync across members.
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event);
   const db = useDb(event);
@@ -7,10 +8,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: "invalid_input" });
   }
 
-  await db
-    .prepare("DELETE FROM deleted_items WHERE user_id = ? AND list_id = ?")
-    .bind(user.id, listId)
-    .run();
+  await requireListRole(event, listId, user.id, ["owner", "editor"]);
+
+  await db.prepare("DELETE FROM deleted_items WHERE list_id = ?").bind(listId).run();
 
   return { ok: true };
 });
