@@ -13,24 +13,29 @@ const list = computed(() => getList(id));
 const canEdit = computed(() => list.value?.role === "owner" || list.value?.role === "editor");
 const entries = computed(() => sorted.value.filter((entry) => entry.listId === id));
 const showClearConfirm = ref(false);
+const ready = ref(false);
 
 // Always load fresh trash for this list on mount, then keep shared trash synced
 // via polling while the tab is visible and online.
 const POLL_MS = 3000;
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let unmounted = false;
 const schedulePoll = () => {
   pollTimer = setTimeout(async () => {
     if (list.value?.shared && online.value && !document.hidden) {
       await loadList(id);
     }
-    schedulePoll();
+    if (!unmounted) schedulePoll();
   }, POLL_MS);
 };
-onMounted(() => {
-  if (list.value) loadList(id);
+onMounted(async () => {
+  if (list.value) await loadList(id);
+  if (unmounted) return;
+  ready.value = true;
   schedulePoll();
 });
 onBeforeUnmount(() => {
+  unmounted = true;
   if (pollTimer) clearTimeout(pollTimer);
 });
 
@@ -83,11 +88,11 @@ const onClearAll = () => {
     </p>
 
     <template v-else>
-      <p v-if="!entries.length" class="text-slate-500 dark:text-slate-400">
+      <p v-if="!entries.length && ready" class="text-slate-500 dark:text-slate-400">
         {{ $t("trash.empty") }}
       </p>
 
-      <ul v-else class="flex flex-col gap-2">
+      <ul v-else-if="entries.length" class="flex flex-col gap-2">
         <li
           v-for="entry in entries"
           :key="entry.id"
@@ -95,17 +100,11 @@ const onClearAll = () => {
         >
           <div class="min-w-0">
             <p class="truncate text-[0.8rem] font-medium sm:text-base">{{ entry.text }}</p>
-            <p
-              class="truncate text-xs text-slate-500 dark:text-slate-400"
-              :title="
-                list.shared && entry.deletedByEmail
-                  ? `${formatDate(entry.deletedAt)} · ${entry.deletedByEmail}`
-                  : undefined
-              "
-            >
-              {{ formatDate(entry.deletedAt) }}
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              <span>{{ formatDate(entry.deletedAt) }}</span>
               <template v-if="list.shared && entry.deletedByEmail">
-                · {{ entry.deletedByEmail }}
+                <span class="hidden sm:inline"> · </span>
+                <span class="block wrap-anywhere sm:inline">{{ entry.deletedByEmail }}</span>
               </template>
             </p>
           </div>
@@ -115,6 +114,7 @@ const onClearAll = () => {
             icon="i-heroicons-arrow-uturn-left"
             size="sm"
             variant="soft"
+            class="shrink-0"
             :label="$t('trash.restore')"
             @click="restore(entry)"
           />
