@@ -4,7 +4,7 @@ import type { DeletedItem } from "~/composables/useDeletedItems";
 const route = useRoute();
 const router = useRouter();
 const { locale } = useI18n();
-const { sorted, remove, load } = useDeletedItems();
+const { sorted, remove, clear, load } = useDeletedItems();
 const { getList, appendItem } = useLists();
 
 // Trash is loaded lazily (lists are already loaded at boot).
@@ -13,6 +13,7 @@ onMounted(load);
 const id = route.params.id as string;
 const list = computed(() => getList(id));
 const entries = computed(() => sorted.value.filter((entry) => entry.listId === id));
+const showClearConfirm = ref(false);
 
 const formatDate = (iso: string) =>
   new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeStyle: "short" }).format(
@@ -23,17 +24,36 @@ const restore = (entry: DeletedItem) => {
   appendItem(id, entry.text);
   remove(entry.id);
 };
+
+const onClearAll = () => {
+  clear(id);
+  showClearConfirm.value = false;
+};
 </script>
 
 <template>
   <div class="w-full py-8">
-    <div class="mb-6">
+    <div v-if="list" class="mb-4 flex flex-col gap-2">
+      <h1 class="text-center text-xl font-bold wrap-break-word sm:text-2xl">
+        {{ $t("trash.heading") }}
+      </h1>
+    </div>
+
+    <div class="mb-6 flex items-center justify-between gap-4">
       <UButton
         icon="i-heroicons-arrow-left"
         color="neutral"
         variant="ghost"
         :label="$t('list.back')"
         @click="router.push(`/lists/${id}`)"
+      />
+      <UButton
+        v-if="list && entries.length"
+        icon="i-heroicons-trash"
+        color="error"
+        variant="soft"
+        :label="$t('trash.clearAll')"
+        @click="showClearConfirm = true"
       />
     </div>
 
@@ -42,8 +62,6 @@ const restore = (entry: DeletedItem) => {
     </p>
 
     <template v-else>
-      <h1 class="mb-6 text-2xl font-bold">{{ $t("trash.heading") }}</h1>
-
       <p v-if="!entries.length" class="text-slate-500 dark:text-slate-400">
         {{ $t("trash.empty") }}
       </p>
@@ -70,6 +88,25 @@ const restore = (entry: DeletedItem) => {
           />
         </li>
       </ul>
+
+      <UModal v-model:open="showClearConfirm" :title="$t('trash.clearConfirmTitle')">
+        <template #body>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            {{ $t("trash.clearConfirmMessage") }}
+          </p>
+        </template>
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              :label="$t('common.cancel')"
+              @click="showClearConfirm = false"
+            />
+            <UButton color="error" :label="$t('trash.clearAll')" @click="onClearAll" />
+          </div>
+        </template>
+      </UModal>
     </template>
   </div>
 </template>

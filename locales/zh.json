@@ -70,10 +70,13 @@
   "common": { "darkMode": "深色模式", "lightMode": "浅色模式", "cancel": "取消", "done": "完成" },
   "footer": { "copyright": "© {year} Nest List" },
   "trash": {
-    "heading": "已删除的项目",
+    "heading": "回收站",
     "empty": "没有已删除的项目。",
     "restore": "恢复",
-    "listDeleted": "清单已删除"
+    "listDeleted": "清单已删除",
+    "clearAll": "清空回收站",
+    "clearConfirmTitle": "清空回收站",
+    "clearConfirmMessage": "永久删除回收站中的所有项目？此操作无法撤销。"
   },
   "pwa": { "updateAvailable": "有可用更新。", "reload": "重新加载" },
   "lists": {

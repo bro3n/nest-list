@@ -70,10 +70,13 @@
   "common": { "darkMode": "Mode sombre", "lightMode": "Mode clair", "cancel": "Annuler", "done": "Terminé" },
   "footer": { "copyright": "© {year} Nest List" },
   "trash": {
-    "heading": "Éléments supprimés",
+    "heading": "Corbeille",
     "empty": "Aucun élément supprimé.",
     "restore": "Remettre",
-    "listDeleted": "liste supprimée"
+    "listDeleted": "liste supprimée",
+    "clearAll": "Vider la corbeille",
+    "clearConfirmTitle": "Vider la corbeille",
+    "clearConfirmMessage": "Supprimer définitivement tous les éléments de la corbeille ? Cette action est irréversible."
   },
   "pwa": { "updateAvailable": "Une mise à jour est disponible.", "reload": "Recharger" },
   "lists": {

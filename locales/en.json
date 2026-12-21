@@ -70,10 +70,13 @@
   "common": { "darkMode": "Dark mode", "lightMode": "Light mode", "cancel": "Cancel", "done": "Done" },
   "footer": { "copyright": "© {year} Nest List" },
   "trash": {
-    "heading": "Deleted items",
+    "heading": "Trash",
     "empty": "No deleted items.",
     "restore": "Restore",
-    "listDeleted": "list deleted"
+    "listDeleted": "list deleted",
+    "clearAll": "Empty trash",
+    "clearConfirmTitle": "Empty trash",
+    "clearConfirmMessage": "Permanently delete all items in the trash? This action cannot be undone."
   },
   "pwa": { "updateAvailable": "An update is available.", "reload": "Reload" },
   "lists": {

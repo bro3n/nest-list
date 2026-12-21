@@ -68,5 +68,12 @@ export const useDeletedItems = () => {
     );
   };
 
-  return { deleted, sorted, record, remove, load, reset };
+  const clear = (listId: string) => {
+    deleted.value = deleted.value.filter((entry) => entry.listId !== listId);
+    $fetch("/api/trash", { method: "DELETE", query: { listId } }).catch((e) =>
+      console.error("[trash] clear failed", e),
+    );
+  };
+
+  return { deleted, sorted, record, remove, clear, load, reset };
 };

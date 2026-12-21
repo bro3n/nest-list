@@ -70,10 +70,13 @@
   "common": { "darkMode": "Modo oscuro", "lightMode": "Modo claro", "cancel": "Cancelar", "done": "Hecho" },
   "footer": { "copyright": "© {year} Nest List" },
   "trash": {
-    "heading": "Elementos eliminados",
+    "heading": "Papelera",
     "empty": "No hay elementos eliminados.",
     "restore": "Restaurar",
-    "listDeleted": "lista eliminada"
+    "listDeleted": "lista eliminada",
+    "clearAll": "Vaciar papelera",
+    "clearConfirmTitle": "Vaciar papelera",
+    "clearConfirmMessage": "¿Eliminar definitivamente todos los elementos de la papelera? Esta acción no se puede deshacer."
   },
   "pwa": { "updateAvailable": "Hay una actualización disponible.", "reload": "Recargar" },
   "lists": {
