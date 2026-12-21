@@ -132,6 +132,23 @@ const queuePatch = (id: string, patch: ListPatch) => {
   hookOnline();
 };
 
+// Ensures any pending create or debounced patch for `id` has landed on the
+// server before running a server-side atomic operation (e.g. moving items).
+const flushNow = async (id: string) => {
+  while (inFlight.has(id)) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  const create = creating.get(id);
+  if (create) await create;
+  if (!pendingBody.has(id)) return;
+  clearTimeout(pendingTimer.get(id));
+  pendingTimer.delete(id);
+  await flushPatch(id);
+  if (pendingBody.has(id)) {
+    throw new Error("pending_write_failed");
+  }
+};
+
 export const useLists = () => {
   const { ensureColor } = useTagColors();
 
@@ -320,6 +337,44 @@ export const useLists = () => {
     list.revision = snap.revision;
   };
 
+  // Moves items atomically from `sourceId` to the end of `targetListId`,
+  // preserving text and checked state (no trash entry). Flushes pending edits
+  // first so the server moves the latest state.
+  const moveItems = async (sourceId: string, targetListId: string, itemIds: string[]) => {
+    await flushNow(sourceId);
+    await flushNow(targetListId);
+    const res = await $fetch<{
+      ok: boolean;
+      updatedAt?: string;
+      movedSourceIds?: string[];
+      movedItems: ChecklistItem[];
+      sourceRevision?: number;
+      targetRevision?: number;
+    }>(`/api/lists/${sourceId}/move-items`, {
+      method: "POST",
+      body: { targetListId, itemIds },
+    });
+
+    const movedSet = new Set(res.movedSourceIds ?? []);
+    const source = getList(sourceId);
+    if (source && movedSet.size) {
+      source.items = source.items.filter((it) => !movedSet.has(it.id));
+      if (res.updatedAt) source.updatedAt = res.updatedAt;
+      if (res.sourceRevision != null) source.revision = res.sourceRevision;
+    }
+    const target = getList(targetListId);
+    if (target && res.movedItems.length) {
+      const existing = new Set(target.items.map((it) => it.id));
+      target.items = [...target.items, ...res.movedItems.filter((it) => !existing.has(it.id))];
+      if (res.updatedAt) target.updatedAt = res.updatedAt;
+      if (res.targetRevision != null) target.revision = res.targetRevision;
+    }
+    return {
+      movedIds: res.movedSourceIds ?? [],
+      movedCount: res.movedItems.length,
+    };
+  };
+
   return {
     lists,
     loaded,
@@ -331,6 +386,7 @@ export const useLists = () => {
     createList,
     updateList,
     appendItem,
+    moveItems,
     toggleFeatured,
     setTags,
     removeList,

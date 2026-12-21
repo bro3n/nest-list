@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import type Sortable from "sortablejs";
-import type { ChecklistItem } from "~/composables/useLists";
+import type { ChecklistItem, NestList } from "~/composables/useLists";
 
 const route = useRoute();
 const router = useRouter();
 const { t, locale } = useI18n();
 const {
   lists,
+  sortedLists,
   getList,
   titleExists,
   createList,
   updateList,
+  moveItems,
   setTags,
   removeList,
   allTags,
@@ -129,8 +131,72 @@ const checkAll = () => {
 };
 
 // Drag-and-drop reordering (touch + mouse) via SortableJS.
-// Off by default: rows show checkboxes; toggling on shows drag handles instead.
+// Off by default: rows show checkboxes; toggling on shows move-selection
+// checkboxes on the left (replacing remove) and drag handles on the right.
 const dragMode = ref(false);
+const selectedIds = ref<string[]>([]);
+const showMoveModal = ref(false);
+const moveSearch = ref("");
+const moving = ref(false);
+
+const toggleSelected = (itemId: string) => {
+  if (selectedIds.value.includes(itemId)) {
+    selectedIds.value = selectedIds.value.filter((id) => id !== itemId);
+  } else {
+    selectedIds.value = [...selectedIds.value, itemId];
+  }
+};
+
+const allMoveTargets = computed(() =>
+  sortedLists.value.filter(
+    (l) => l.id !== listId.value && (l.role === "owner" || l.role === "editor"),
+  ),
+);
+const moveTargets = computed(() => {
+  const q = moveSearch.value.trim().toLowerCase();
+  if (!q) return allMoveTargets.value;
+  return allMoveTargets.value.filter((l) => l.title.toLowerCase().includes(q));
+});
+
+const openMoveModal = () => {
+  if (!selectedIds.value.length || !allMoveTargets.value.length) return;
+  moveSearch.value = "";
+  showMoveModal.value = true;
+};
+
+const onMoveTo = async (target: NestList) => {
+  if (!listId.value || !selectedIds.value.length || moving.value) return;
+  moving.value = true;
+  try {
+    const res = await moveItems(listId.value, target.id, selectedIds.value);
+    const movedSet = new Set(res.movedIds);
+    applyingRemote.value = true;
+    items.value = items.value.filter((it) => !movedSet.has(it.id));
+    if (canEdit.value) ensureTrailingEmpty();
+    selectedIds.value = [];
+    showMoveModal.value = false;
+    nextTick(() => {
+      applyingRemote.value = false;
+    });
+    if (res.movedCount > 0) {
+      toast.add({
+        title: t("list.movedTo", { count: res.movedCount, title: target.title }, res.movedCount),
+        color: "success",
+        icon: "i-heroicons-check-circle",
+      });
+    }
+  } catch (e) {
+    const key = (e as { data?: { statusMessage?: string } })?.data?.statusMessage ?? "";
+    toast.add({
+      title: key === "too_many_items" ? t("list.moveTargetFull") : t("list.moveError"),
+      color: key === "too_many_items" ? "warning" : "error",
+      icon: "i-heroicons-exclamation-triangle",
+    });
+  } finally {
+    moving.value = false;
+  }
+};
+
 const listEl = ref<HTMLElement | null>(null);
 let sortable: Sortable | null = null;
 
@@ -173,7 +239,10 @@ const destroySortable = () => {
 // fight Vue's DOM patching and steal focus / close the mobile keyboard.
 watch(dragMode, (enabled) => {
   if (enabled) nextTick(createSortable);
-  else destroySortable();
+  else {
+    destroySortable();
+    selectedIds.value = [];
+  }
 });
 onBeforeUnmount(destroySortable);
 
@@ -278,6 +347,10 @@ const mergeRemote = (data: RemoteList) => {
   title.value = data.title;
   items.value = data.items.map((it) => ({ ...it }));
   if (canEdit.value) ensureTrailingEmpty();
+  if (selectedIds.value.length) {
+    const valid = new Set(data.items.map((it) => it.id));
+    selectedIds.value = selectedIds.value.filter((id) => valid.has(id));
+  }
   tags.value = [...data.tags];
   applyRemote(data.id, {
     title: data.title,
@@ -490,13 +563,21 @@ const onLeave = async () => {
             :class="isAddRow(index) ? 'drag-empty' : 'drag-item'"
           >
             <UButton
-              v-if="canEdit && !isAddRow(index)"
+              v-if="canEdit && !isAddRow(index) && !dragMode"
               icon="i-heroicons-x-mark"
               color="neutral"
               variant="ghost"
               class="item-remove"
               :aria-label="$t('list.removeItem')"
               @click="removeItem(item.id)"
+            />
+            <UCheckbox
+              v-else-if="canEdit && !isAddRow(index) && dragMode"
+              :model-value="selectedIds.includes(item.id)"
+              size="lg"
+              class="shrink-0 px-1"
+              :aria-label="$t('list.selectToMove')"
+              @update:model-value="toggleSelected(item.id)"
             />
             <UInput
               v-model="item.text"
@@ -548,9 +629,23 @@ const onLeave = async () => {
             @click="clearChecked"
           />
           <UButton
+            v-if="dragMode"
+            icon="i-heroicons-arrow-right-circle"
+            color="primary"
+            variant="soft"
+            :disabled="!selectedIds.length || !allMoveTargets.length"
+            :label="
+              selectedIds.length
+                ? $t('list.moveSelected', { count: selectedIds.length })
+                : $t('list.move')
+            "
+            @click="openMoveModal"
+          />
+          <UButton
             :icon="dragMode ? 'i-heroicons-check' : 'i-heroicons-arrows-up-down'"
             color="neutral"
             :variant="dragMode ? 'solid' : 'soft'"
+            :class="dragMode ? 'ms-auto' : ''"
             :label="dragMode ? $t('common.done') : $t('list.reorderMode')"
             @click="dragMode = !dragMode"
           />
@@ -657,6 +752,56 @@ const onLeave = async () => {
             class="ms-auto"
             :label="editMode ? $t('common.done') : $t('lists.add')"
             @click="closeEdit"
+          />
+        </div>
+      </template>
+    </UModal>
+
+    <UModal v-model:open="showMoveModal" :title="$t('list.moveTitle')">
+      <template #body>
+        <div class="flex flex-col gap-3">
+          <UInput
+            v-if="allMoveTargets.length > 5"
+            v-model="moveSearch"
+            icon="i-heroicons-magnifying-glass"
+            :placeholder="$t('list.moveSearchPlaceholder')"
+            class="w-full"
+          />
+          <p v-if="!moveTargets.length" class="text-sm text-slate-500 dark:text-slate-400">
+            {{ $t("list.moveNoTarget") }}
+          </p>
+          <div v-else class="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
+            <UButton
+              v-for="target in moveTargets"
+              :key="target.id"
+              color="neutral"
+              variant="soft"
+              block
+              class="justify-between"
+              :disabled="moving"
+              @click="onMoveTo(target)"
+            >
+              <span class="min-w-0 truncate">{{ target.title }}</span>
+              <span class="flex shrink-0 items-center gap-1.5 text-slate-400">
+                <UIcon v-if="target.shared" name="i-heroicons-users" class="size-4" />
+                <UIcon
+                  v-if="target.featured"
+                  name="i-heroicons-star-solid"
+                  class="size-4 text-amber-400"
+                />
+              </span>
+            </UButton>
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            :disabled="moving"
+            :label="$t('common.cancel')"
+            @click="showMoveModal = false"
           />
         </div>
       </template>
