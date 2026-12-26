@@ -78,6 +78,12 @@ const visibleLists = computed(() =>
                   : $t('share.sharedBy', { email: list.ownerEmail })
               "
             />
+            <UIcon
+              v-if="list.isPublic"
+              name="i-heroicons-globe-alt"
+              class="text-slate-400"
+              :title="$t('share.publicIndicator')"
+            />
             <TagChip v-for="tag in list.tags" :key="tag" :tag="tag" />
           </span>
           <UIcon name="i-heroicons-chevron-right" class="text-slate-400" />

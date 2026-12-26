@@ -23,6 +23,7 @@ export interface NestList {
   ownerEmail?: string;
   revision?: number;
   shared?: boolean;
+  isPublic?: boolean;
 }
 
 type ListPatch = Partial<Pick<NestList, "title" | "items" | "tags">> & {

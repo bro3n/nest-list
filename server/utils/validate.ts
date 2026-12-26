@@ -1,10 +1,17 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const normalizeEmail = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
   const email = raw.trim().toLowerCase();
   return EMAIL_RE.test(email) ? email : null;
 };
+
+export const isValidUuid = (raw: unknown): raw is string =>
+  typeof raw === "string" && UUID_RE.test(raw);
+
+export const isValidIsoDate = (raw: unknown): raw is string =>
+  typeof raw === "string" && raw.length <= 40 && !Number.isNaN(Date.parse(raw));
 
 // Caps on list content — generous for real use, but they bound what an
 // authenticated editor can store. Enforced server-side (the real boundary);
@@ -17,6 +24,8 @@ export const LIMITS = {
   tags: 10,
   tagLen: 20,
   itemId: 36, // a UUID v4 is exactly 36 chars
+  trashBatch: 200,
+  tagColors: 200,
 } as const;
 
 // Validates the size/shape of a list write (create or patch). Only checks the

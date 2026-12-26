@@ -39,8 +39,13 @@ export default defineEventHandler(async (event) => {
     .first();
   if (dup) throw createError({ statusCode: 409, statusMessage: "title_duplicate" });
 
+  if (body?.id !== undefined && !isValidUuid(body.id)) {
+    throw createError({ statusCode: 400, statusMessage: "invalid_id" });
+  }
   const id = body?.id ?? crypto.randomUUID();
   const now = new Date().toISOString();
+  const createdAt = isValidIsoDate(body?.createdAt) ? body.createdAt : now;
+  const updatedAt = isValidIsoDate(body?.updatedAt) ? body.updatedAt : now;
   const items = Array.isArray(body?.items) ? body.items : [];
 
   await db.batch([
@@ -54,8 +59,8 @@ export default defineEventHandler(async (event) => {
         user.id,
         title,
         JSON.stringify(Array.isArray(body?.tags) ? body.tags : []),
-        body?.createdAt ?? now,
-        body?.updatedAt ?? now,
+        createdAt,
+        updatedAt,
       ),
     ...items.map((it, i) =>
       db

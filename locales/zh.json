@@ -55,6 +55,7 @@
     "copyLink": "复制",
     "linkCopied": "链接已复制",
     "publicReadOnly": "只读",
+    "publicIndicator": "公开链接已启用",
     "publicEmpty": "此清单为空。",
     "publicNotFound": "此链接已失效或不存在。"
   },

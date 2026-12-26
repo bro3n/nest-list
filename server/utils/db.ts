@@ -33,6 +33,11 @@ export const useCfEnv = (event: H3Event): CfEnv => {
 
 export const useDb = (event: H3Event): D1Database => useCfEnv(event).DB;
 
-// Fallback keeps local dev working without a configured secret; production must set one.
-export const sessionSecret = (event: H3Event): string =>
-  useCfEnv(event).SESSION_SECRET || "dev-only-secret-change-in-production";
+// Fallback keeps local dev working without a configured secret; production refuses to run without one.
+export const sessionSecret = (event: H3Event): string => {
+  const secret = useCfEnv(event).SESSION_SECRET;
+  if (secret) return secret;
+  if (import.meta.dev) return "dev-only-secret-change-in-production";
+  console.error("[auth] SESSION_SECRET is not set in production");
+  throw createError({ statusCode: 500, statusMessage: "session_secret_missing" });
+};

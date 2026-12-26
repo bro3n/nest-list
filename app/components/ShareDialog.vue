@@ -15,7 +15,7 @@ const {
   enablePublic,
   disablePublic,
 } = useSharing();
-const { refresh: refreshLists } = useLists();
+const { lists, refresh: refreshLists } = useLists();
 
 type Role = "editor" | "viewer";
 
@@ -69,6 +69,8 @@ const onTogglePublic = async (enabled: boolean) => {
   try {
     const res = enabled ? await enablePublic(props.listId) : await disablePublic(props.listId);
     publicToken.value = res.publicToken;
+    const target = lists.value.find((l) => l.id === props.listId);
+    if (target) target.isPublic = !!res.publicToken;
   } catch (e) {
     console.error("[share] toggle public failed", e);
   } finally {
@@ -130,6 +132,8 @@ const messageFor = (e: unknown): string => {
       return t("share.errorSelf");
     case "already_member":
       return t("share.errorMember");
+    case "too_many_requests":
+      return t("auth.tooManyRequests");
     default:
       return t("share.errorGeneric");
   }

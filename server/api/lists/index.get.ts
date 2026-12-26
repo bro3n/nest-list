@@ -12,7 +12,8 @@ export default defineEventHandler(async (event) => {
         "CASE WHEN p.user_id IS NOT NULL THEN 1 ELSE 0 END AS featured, " +
         "CASE WHEN EXISTS (SELECT 1 FROM list_members mm WHERE mm.list_id = l.id AND mm.user_id <> l.owner_id) " +
         "       OR EXISTS (SELECT 1 FROM list_invitations iv WHERE iv.list_id = l.id AND iv.status = 'pending') " +
-        "     THEN 1 ELSE 0 END AS shared " +
+        "     THEN 1 ELSE 0 END AS shared, " +
+        "CASE WHEN l.public_token IS NOT NULL THEN 1 ELSE 0 END AS is_public " +
         "FROM lists l " +
         "JOIN users o ON o.id = l.owner_id " +
         "LEFT JOIN list_members m ON m.list_id = l.id AND m.user_id = ? " +
@@ -31,6 +32,7 @@ export default defineEventHandler(async (event) => {
       role: "owner" | "editor" | "viewer";
       featured: number;
       shared: number;
+      is_public: number;
     }>();
 
   const { results: items } = await db
@@ -63,5 +65,6 @@ export default defineEventHandler(async (event) => {
     ownerEmail: l.owner_email,
     revision: l.revision,
     shared: !!l.shared,
+    isPublic: !!l.is_public,
   }));
 });

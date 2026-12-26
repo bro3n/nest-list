@@ -33,15 +33,21 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
 
   // NetworkFirst for navigation requests (HTML).
+  // Never persist /p/:token URLs in Cache Storage so capability tokens aren't stored on shared devices.
   if (request.mode === "navigate") {
+    const isPublicLink = url.pathname.startsWith("/p/");
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (!isPublicLink) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/"))),
+        .catch(() =>
+          (isPublicLink ? caches.match("/") : caches.match(request).then((c) => c || caches.match("/"))),
+        ),
     );
     return;
   }

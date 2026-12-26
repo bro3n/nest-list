@@ -33,7 +33,10 @@ export default defineEventHandler(async (event) => {
     sets.push("tags = ?");
     binds.push(JSON.stringify(body.tags));
   }
-  if (typeof body?.updatedAt === "string") {
+  if (body?.updatedAt !== undefined) {
+    if (!isValidIsoDate(body.updatedAt)) {
+      throw createError({ statusCode: 400, statusMessage: "invalid_date" });
+    }
     sets.push("updated_at = ?");
     binds.push(body.updatedAt);
   }

@@ -1,4 +1,11 @@
 export default defineEventHandler(async (event) => {
+  const ip =
+    getHeader(event, "cf-connecting-ip") ??
+    getRequestIP(event, { xForwardedFor: true }) ??
+    "unknown";
+  const okIp = await rateLimit(event, `verify:ip:${ip}`, 30, 15 * 60 * 1000);
+  if (!okIp) throw createError({ statusCode: 429, statusMessage: "too_many_requests" });
+
   const body = await readBody<{ email?: string; code?: string }>(event);
   const email = normalizeEmail(body?.email);
   const code = typeof body?.code === "string" ? body.code.trim() : "";

@@ -16,6 +16,13 @@ export default defineEventHandler(async (event) => {
   if (email === user.email)
     throw createError({ statusCode: 409, statusMessage: "cannot_invite_self" });
 
+  const hour = 60 * 60 * 1000;
+  const okUser = await rateLimit(event, `invite:user:${user.id}`, 20, hour);
+  const okTarget = await rateLimit(event, `invite:target:${listId}:${email}`, 3, hour);
+  if (!okUser || !okTarget) {
+    throw createError({ statusCode: 429, statusMessage: "too_many_requests" });
+  }
+
   const invitee = await db
     .prepare("SELECT id FROM users WHERE email = ?")
     .bind(email)

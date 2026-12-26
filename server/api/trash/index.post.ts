@@ -16,14 +16,17 @@ export default defineEventHandler(async (event) => {
   const user = await requireUser(event);
   const db = useDb(event);
   const body = await readBody<{ entries?: Entry[] }>(event);
-  const entries = (Array.isArray(body?.entries) ? body.entries : []).filter(
+  const rawEntries = Array.isArray(body?.entries) ? body.entries : [];
+  if (rawEntries.length > LIMITS.trashBatch) {
+    throw createError({ statusCode: 400, statusMessage: "too_many_entries" });
+  }
+  const entries = rawEntries.filter(
     (e) =>
-      typeof e?.id === "string" &&
-      e.id &&
-      typeof e.listId === "string" &&
-      e.listId &&
+      isValidUuid(e?.id) &&
+      isValidUuid(e?.listId) &&
       typeof e.text === "string" &&
-      typeof e.deletedAt === "string",
+      e.text.length <= LIMITS.itemText &&
+      isValidIsoDate(e.deletedAt),
   );
   if (!entries.length) return { ok: true };
 
@@ -36,10 +39,18 @@ export default defineEventHandler(async (event) => {
     entries.map((e) =>
       db
         .prepare(
-          "INSERT INTO deleted_items (id, user_id, list_id, list_title, text, checked, deleted_at) " +
+          "INSERT OR IGNORE INTO deleted_items (id, user_id, list_id, list_title, text, checked, deleted_at) " +
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(e.id, user.id, e.listId, e.listTitle ?? "", e.text, e.checked ? 1 : 0, e.deletedAt),
+        .bind(
+          e.id,
+          user.id,
+          e.listId,
+          typeof e.listTitle === "string" ? e.listTitle.slice(0, LIMITS.title) : "",
+          e.text,
+          e.checked ? 1 : 0,
+          e.deletedAt,
+        ),
     ),
   );
 

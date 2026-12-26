@@ -55,6 +55,7 @@
     "copyLink": "Copiar",
     "linkCopied": "Enlace copiado",
     "publicReadOnly": "Solo lectura",
+    "publicIndicator": "Enlace público activo",
     "publicEmpty": "Esta lista está vacía.",
     "publicNotFound": "Este enlace ya no está disponible o no existe."
   },
