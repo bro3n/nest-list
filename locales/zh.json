@@ -33,6 +33,8 @@
     "invite": "发送邀请",
     "role": { "owner": "所有者", "editor": "编辑者", "viewer": "查看者" },
     "members": "成员",
+    "emptyMembers": "暂无成员。",
+    "addMember": "添加成员",
     "pending": "待处理的邀请",
     "remove": "移除",
     "revoke": "取消邀请",

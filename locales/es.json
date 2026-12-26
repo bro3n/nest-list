@@ -33,6 +33,8 @@
     "invite": "Enviar invitación",
     "role": { "owner": "Propietario", "editor": "Editor", "viewer": "Lector" },
     "members": "Miembros",
+    "emptyMembers": "Aún no hay miembros.",
+    "addMember": "Añadir un miembro",
     "pending": "Invitaciones pendientes",
     "remove": "Quitar",
     "revoke": "Cancelar invitación",

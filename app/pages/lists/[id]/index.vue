@@ -515,7 +515,7 @@ const onLeave = async () => {
         </UButton>
         <UButton
           v-if="listId && isOwner"
-          icon="i-heroicons-user-plus"
+          icon="i-heroicons-share"
           color="neutral"
           variant="ghost"
           :aria-label="$t('share.title')"
