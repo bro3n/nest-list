@@ -49,7 +49,14 @@
     "errorEmail": "Introduce un correo válido.",
     "errorSelf": "No puedes invitarte a ti mismo.",
     "errorMember": "Esta persona ya es miembro.",
-    "errorGeneric": "Algo salió mal. Inténtalo de nuevo."
+    "errorGeneric": "Algo salió mal. Inténtalo de nuevo.",
+    "publicTitle": "Enlace público",
+    "publicDescription": "Cualquiera con el enlace puede ver esta lista en modo solo lectura, sin cuenta.",
+    "copyLink": "Copiar",
+    "linkCopied": "Enlace copiado",
+    "publicReadOnly": "Solo lectura",
+    "publicEmpty": "Esta lista está vacía.",
+    "publicNotFound": "Este enlace ya no está disponible o no existe."
   },
   "account": {
     "heading": "Cuenta",

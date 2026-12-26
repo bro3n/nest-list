@@ -9,6 +9,7 @@ defineProps<{
   currentLocaleOption?: LocaleOption;
   isDark: boolean;
   isAuthenticated: boolean;
+  showLogin?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -51,6 +52,15 @@ const onLogout = () => {
             icon="i-heroicons-plus"
             block
             :label="$t('lists.add')"
+            @click="open = false"
+          />
+
+          <UButton
+            v-if="!isAuthenticated && showLogin"
+            to="/auth"
+            icon="i-heroicons-arrow-right-end-on-rectangle"
+            block
+            :label="$t('auth.verify')"
             @click="open = false"
           />
 

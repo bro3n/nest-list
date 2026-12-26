@@ -49,7 +49,14 @@
     "errorEmail": "Veuillez saisir un email valide.",
     "errorSelf": "Vous ne pouvez pas vous inviter vous-même.",
     "errorMember": "Cette personne est déjà membre.",
-    "errorGeneric": "Une erreur est survenue. Veuillez réessayer."
+    "errorGeneric": "Une erreur est survenue. Veuillez réessayer.",
+    "publicTitle": "Lien public",
+    "publicDescription": "Toute personne disposant du lien peut consulter la liste en lecture seule, sans compte.",
+    "copyLink": "Copier",
+    "linkCopied": "Lien copié",
+    "publicReadOnly": "Lecture seule",
+    "publicEmpty": "Cette liste est vide.",
+    "publicNotFound": "Ce lien n'est plus disponible ou n'existe pas."
   },
   "account": {
     "heading": "Compte",

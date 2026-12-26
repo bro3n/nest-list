@@ -21,8 +21,14 @@ export default defineEventHandler(async (event) => {
     .bind(listId)
     .all<{ id: string; email: string; role: "editor" | "viewer" }>();
 
+  const list = await db
+    .prepare("SELECT public_token FROM lists WHERE id = ?")
+    .bind(listId)
+    .first<{ public_token: string | null }>();
+
   return {
     members: members.map((m) => ({ userId: m.user_id, email: m.email, role: m.role })),
     invitations,
+    publicToken: list?.public_token ?? null,
   };
 });

@@ -1,17 +1,30 @@
 <script setup lang="ts">
 import type { ShareMember, ShareInvitation } from "~/composables/useSharing";
 
-const props = defineProps<{ listId: string }>();
+const props = defineProps<{ listId: string; listTitle?: string }>();
 const open = defineModel<boolean>("open", { required: true });
 
 const { t, locale } = useI18n();
-const { getShares, invite, setRole, removeMember, revokeInvite, transfer } = useSharing();
+const {
+  getShares,
+  invite,
+  setRole,
+  removeMember,
+  revokeInvite,
+  transfer,
+  enablePublic,
+  disablePublic,
+} = useSharing();
 const { refresh: refreshLists } = useLists();
 
 type Role = "editor" | "viewer";
 
 const members = ref<ShareMember[]>([]);
 const invitations = ref<ShareInvitation[]>([]);
+const publicToken = ref<string | null>(null);
+const togglingPublic = ref(false);
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 const loadingShares = ref(false);
 const email = ref("");
 const role = ref<Role>("editor");
@@ -24,18 +37,75 @@ const transferTarget = ref<ShareMember | null>(null);
 const showTransferConfirm = ref(false);
 const transferring = ref(false);
 
+const publicUrl = computed(() => {
+  if (!publicToken.value) return "";
+  const origin = import.meta.client ? window.location.origin : "";
+  return `${origin}/p/${publicToken.value}`;
+});
+
+const canNativeShare = computed(
+  () =>
+    import.meta.client && typeof navigator !== "undefined" && typeof navigator.share === "function",
+);
+
 const refresh = async (showSpinner = false) => {
   if (showSpinner) loadingShares.value = true;
   try {
     const r = await getShares(props.listId);
     members.value = r.members;
     invitations.value = r.invitations;
+    publicToken.value = r.publicToken;
   } catch (e) {
     console.error("[share] load failed", e);
   } finally {
     if (showSpinner) loadingShares.value = false;
   }
 };
+
+const onTogglePublic = async (enabled: boolean) => {
+  if (togglingPublic.value) return;
+  togglingPublic.value = true;
+  copied.value = false;
+  try {
+    const res = enabled ? await enablePublic(props.listId) : await disablePublic(props.listId);
+    publicToken.value = res.publicToken;
+  } catch (e) {
+    console.error("[share] toggle public failed", e);
+  } finally {
+    togglingPublic.value = false;
+  }
+};
+
+const onCopyPublicUrl = async () => {
+  if (!publicUrl.value) return;
+  try {
+    await navigator.clipboard.writeText(publicUrl.value);
+    copied.value = true;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      copied.value = false;
+    }, 2000);
+  } catch (e) {
+    console.error("[share] copy failed", e);
+  }
+};
+
+const onNativeShare = async () => {
+  if (!publicUrl.value || !canNativeShare.value) return;
+  try {
+    await navigator.share({
+      title: props.listTitle || t("nav.title"),
+      url: publicUrl.value,
+    });
+  } catch (e) {
+    // Ignore user cancellation of the OS share sheet.
+    if ((e as { name?: string })?.name !== "AbortError") {
+      console.error("[share] native share failed", e);
+    }
+  }
+};
+
+onBeforeUnmount(() => clearTimeout(copiedTimer));
 
 watch(open, (isOpen) => {
   if (isOpen) {
@@ -134,9 +204,64 @@ const onConfirmTransfer = async () => {
       </div>
 
       <div v-else class="flex flex-col gap-5">
+        <!-- Public read-only link -->
+        <div
+          class="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-800"
+        >
+          <div class="flex items-center justify-between gap-3 sm:items-start">
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <p class="flex items-center gap-1.5 text-sm font-medium">
+                <UIcon name="i-heroicons-globe-alt" class="size-4 shrink-0" />
+                {{ $t("share.publicTitle") }}
+              </p>
+              <p class="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
+                {{ $t("share.publicDescription") }}
+              </p>
+            </div>
+            <USwitch
+              :model-value="!!publicToken"
+              :disabled="togglingPublic"
+              :aria-label="$t('share.publicTitle')"
+              class="shrink-0"
+              @update:model-value="onTogglePublic"
+            />
+          </div>
+
+          <div v-if="publicToken" class="flex flex-col gap-2 sm:flex-row">
+            <UInput
+              :model-value="publicUrl"
+              readonly
+              class="hidden sm:block sm:flex-1"
+              :aria-label="$t('share.publicTitle')"
+              @focus="($event.target as HTMLInputElement)?.select()"
+            />
+            <div class="flex gap-2">
+              <UButton
+                :icon="
+                  copied ? 'i-heroicons-clipboard-document-check' : 'i-heroicons-clipboard-document'
+                "
+                :color="copied ? 'success' : 'neutral'"
+                variant="soft"
+                class="flex-1 justify-center sm:flex-none"
+                :label="copied ? $t('share.linkCopied') : $t('share.copyLink')"
+                @click="onCopyPublicUrl"
+              />
+              <UButton
+                v-if="canNativeShare"
+                icon="i-heroicons-arrow-up-on-square"
+                color="neutral"
+                variant="soft"
+                class="flex-1 justify-center sm:flex-none"
+                :label="$t('share.title')"
+                @click="onNativeShare"
+              />
+            </div>
+          </div>
+        </div>
+
         <p
           v-if="!members.length && !invitations.length"
-          class="py-8 text-center text-sm text-slate-500 dark:text-slate-400"
+          class="py-6 text-center text-sm text-slate-500 dark:text-slate-400"
         >
           {{ $t("share.emptyMembers") }}
         </p>
@@ -154,22 +279,20 @@ const onConfirmTransfer = async () => {
                 class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2"
               >
                 <span class="min-w-0 truncate text-sm sm:flex-1">{{ m.email }}</span>
-                <div class="flex shrink-0 items-center gap-1">
+                <UFieldGroup size="xs" class="shrink-0">
                   <UButton
-                    size="xs"
                     color="neutral"
-                    :variant="m.role === 'editor' ? 'solid' : 'soft'"
+                    :variant="m.role === 'editor' ? 'solid' : 'outline'"
                     :label="$t('share.role.editor')"
                     @click="onSetRole(m.userId, 'editor')"
                   />
                   <UButton
-                    size="xs"
                     color="neutral"
-                    :variant="m.role === 'viewer' ? 'solid' : 'soft'"
+                    :variant="m.role === 'viewer' ? 'solid' : 'outline'"
                     :label="$t('share.role.viewer')"
                     @click="onSetRole(m.userId, 'viewer')"
                   />
-                </div>
+                </UFieldGroup>
               </div>
               <div class="flex flex-wrap gap-1 sm:justify-end">
                 <UButton
@@ -245,22 +368,22 @@ const onConfirmTransfer = async () => {
               :placeholder="$t('share.emailPlaceholder')"
               class="w-full"
             />
-            <div class="flex gap-1">
+            <UFieldGroup size="sm" class="flex w-full">
               <UButton
-                size="sm"
                 color="neutral"
-                :variant="role === 'editor' ? 'solid' : 'soft'"
+                :variant="role === 'editor' ? 'solid' : 'outline'"
                 :label="$t('share.role.editor')"
+                class="flex-1 justify-center"
                 @click="role = 'editor'"
               />
               <UButton
-                size="sm"
                 color="neutral"
-                :variant="role === 'viewer' ? 'solid' : 'soft'"
+                :variant="role === 'viewer' ? 'solid' : 'outline'"
                 :label="$t('share.role.viewer')"
+                class="flex-1 justify-center"
                 @click="role = 'viewer'"
               />
-            </div>
+            </UFieldGroup>
           </div>
         </UFormField>
         <UButton

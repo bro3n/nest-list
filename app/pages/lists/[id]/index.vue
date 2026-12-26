@@ -807,6 +807,11 @@ const onLeave = async () => {
       </template>
     </UModal>
 
-    <ShareDialog v-if="listId" v-model:open="showShare" :list-id="listId" />
+    <ShareDialog
+      v-if="listId"
+      v-model:open="showShare"
+      :list-id="listId"
+      :list-title="title.trim() || undefined"
+    />
   </div>
 </template>

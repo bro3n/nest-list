@@ -26,7 +26,9 @@ const toggleDark = () => {
   colorMode.preference = colorMode.value === "dark" ? "light" : "dark";
 };
 
+const route = useRoute();
 const router = useRouter();
+const isPublicPage = computed(() => route.path.startsWith("/p/"));
 const { isAuthenticated, authError, checking, fetchMe, logout } = useAuth();
 const lists = useLists();
 const colors = useTagColors();
@@ -78,6 +80,14 @@ useHead({
             icon="i-heroicons-plus"
             size="sm"
             :label="$t('lists.add')"
+          />
+
+          <UButton
+            v-if="!isAuthenticated && isPublicPage"
+            to="/auth"
+            icon="i-heroicons-arrow-right-end-on-rectangle"
+            size="sm"
+            :label="$t('auth.verify')"
           />
 
           <USelectMenu
@@ -136,6 +146,7 @@ useHead({
           :current-locale-option="currentLocaleOption"
           :is-dark="isDark"
           :is-authenticated="isAuthenticated"
+          :show-login="!isAuthenticated && isPublicPage"
           class="sm:hidden"
           @update-locale="updateLocale"
           @toggle-dark="toggleDark"

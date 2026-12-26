@@ -36,7 +36,7 @@ export default defineNuxtPlugin(async () => {
   watch(authError, (err, prev) => {
     if (prev && !err && !isAuthenticated.value) {
       const current = router.currentRoute.value;
-      if (current.path !== "/auth") {
+      if (current.path !== "/auth" && !current.path.startsWith("/p/")) {
         router.push({ path: "/auth", query: { redirect: current.fullPath } });
       }
     }

@@ -49,7 +49,14 @@
     "errorEmail": "Please enter a valid email.",
     "errorSelf": "You can't invite yourself.",
     "errorMember": "This person is already a member.",
-    "errorGeneric": "Something went wrong. Please try again."
+    "errorGeneric": "Something went wrong. Please try again.",
+    "publicTitle": "Public link",
+    "publicDescription": "Anyone with the link can view this list in read-only mode, without an account.",
+    "copyLink": "Copy",
+    "linkCopied": "Link copied",
+    "publicReadOnly": "Read-only",
+    "publicEmpty": "This list is empty.",
+    "publicNotFound": "This link is no longer available or does not exist."
   },
   "account": {
     "heading": "Account",

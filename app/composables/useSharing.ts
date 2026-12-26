@@ -15,9 +15,11 @@ export interface ShareInvitation {
 // dialog owns its local copy).
 export const useSharing = () => {
   const getShares = (listId: string) =>
-    $fetch<{ members: ShareMember[]; invitations: ShareInvitation[] }>(
-      `/api/lists/${listId}/shares`,
-    );
+    $fetch<{
+      members: ShareMember[];
+      invitations: ShareInvitation[];
+      publicToken: string | null;
+    }>(`/api/lists/${listId}/shares`);
 
   // `locale` is passed so the invitation email is sent in the inviter's app language.
   const invite = (
@@ -41,5 +43,21 @@ export const useSharing = () => {
   const transfer = (listId: string, userId: string) =>
     $fetch(`/api/lists/${listId}/transfer`, { method: "POST", body: { userId } });
 
-  return { getShares, invite, setRole, removeMember, revokeInvite, leave, transfer };
+  const enablePublic = (listId: string) =>
+    $fetch<{ publicToken: string }>(`/api/lists/${listId}/public`, { method: "PUT" });
+
+  const disablePublic = (listId: string) =>
+    $fetch<{ publicToken: null }>(`/api/lists/${listId}/public`, { method: "DELETE" });
+
+  return {
+    getShares,
+    invite,
+    setRole,
+    removeMember,
+    revokeInvite,
+    leave,
+    transfer,
+    enablePublic,
+    disablePublic,
+  };
 };

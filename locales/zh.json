@@ -49,7 +49,14 @@
     "errorEmail": "请输入有效的邮箱。",
     "errorSelf": "不能邀请自己。",
     "errorMember": "此人已是成员。",
-    "errorGeneric": "出错了，请重试。"
+    "errorGeneric": "出错了，请重试。",
+    "publicTitle": "公开链接",
+    "publicDescription": "任何拥有此链接的人均可只读查看此清单，无需账号。",
+    "copyLink": "复制",
+    "linkCopied": "链接已复制",
+    "publicReadOnly": "只读",
+    "publicEmpty": "此清单为空。",
+    "publicNotFound": "此链接已失效或不存在。"
   },
   "account": {
     "heading": "账户",
