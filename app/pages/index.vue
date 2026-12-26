@@ -1,10 +1,7 @@
 <script setup lang="ts">
 const { lists, sortedLists, allTags, toggleFeatured } = useLists();
-const router = useRouter();
 
 const activeTag = ref<string | null>(null);
-
-const add = () => router.push("/lists/new");
 
 const toggleFilter = (tag: string) => {
   activeTag.value = activeTag.value === tag ? null : tag;
@@ -91,13 +88,12 @@ const visibleLists = computed(() =>
       </li>
     </ul>
 
-    <UButton
-      icon="i-heroicons-plus"
-      size="lg"
-      :aria-label="$t('lists.add')"
-      :ui="{ leadingIcon: 'size-6' }"
-      class="fixed right-6 bottom-20 z-40 h-14 w-14 justify-center rounded-full shadow-lg sm:hidden"
-      @click="add"
-    />
+    <NuxtLink
+      to="/lists/new"
+      class="mt-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-400 px-3 py-3 text-sm font-medium text-slate-600 transition hover:border-slate-500 hover:bg-white/60 hover:text-slate-900 sm:hidden dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-500 dark:hover:bg-slate-900/60 dark:hover:text-white"
+    >
+      <UIcon name="i-heroicons-plus" class="size-5" />
+      <span>{{ $t("lists.newPlaceholder") }}</span>
+    </NuxtLink>
   </div>
 </template>

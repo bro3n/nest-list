@@ -588,7 +588,14 @@ const onLeave = async () => {
               class="item-field flex-1"
               :maxlength="100"
               enterkeyhint="next"
-              :ui="{ base: item.checked ? 'line-through text-slate-400 dark:text-slate-500' : '' }"
+              :ui="{
+                base: [
+                  item.checked ? 'line-through text-slate-400 dark:text-slate-500' : '',
+                  isAddRow(index)
+                    ? 'border border-dashed border-slate-400 bg-transparent ring-0 focus-visible:border-solid focus-visible:border-primary focus-visible:ring-0 dark:border-slate-700'
+                    : '',
+                ],
+              }"
               @focus="editingField = item.id"
               @blur="editingField = null"
               @keydown.enter="onItemEnter(index, $event)"
