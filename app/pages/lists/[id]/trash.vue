@@ -115,9 +115,11 @@ const onClearAll = () => {
             size="sm"
             variant="soft"
             class="shrink-0"
-            :label="$t('trash.restore')"
+            :aria-label="$t('trash.restore')"
             @click="restore(entry)"
-          />
+          >
+            <span class="hidden sm:inline">{{ $t("trash.restore") }}</span>
+          </UButton>
         </li>
       </ul>
 

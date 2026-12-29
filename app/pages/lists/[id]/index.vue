@@ -505,7 +505,7 @@ const onLeave = async () => {
         </UButton>
         <UButton
           v-if="listId && canEdit"
-          icon="i-heroicons-archive-box"
+          icon="i-heroicons-trash"
           color="neutral"
           variant="ghost"
           :aria-label="$t('nav.trash')"
