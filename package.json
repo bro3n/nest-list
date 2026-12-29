@@ -12,6 +12,8 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint . --fix",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "db:create": "wrangler d1 create nest-list",
     "db:migrate": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
@@ -35,6 +37,7 @@
     "eslint-plugin-prettier": "^5.5.5",
     "nitro-cloudflare-dev": "^0.2.2",
     "prettier": "^3.8.1",
+    "vitest": "^5.1.2",
     "wrangler": "^4.120.0"
   }
 }

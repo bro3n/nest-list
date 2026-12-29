@@ -28,6 +28,7 @@ Application de listes familiales partagées (_Family lists synced_) — PWA inst
 | **Authentification**     | Email-OTP maison (codes hashés en D1, rate-limit, cookie de session HttpOnly 90 j)                                  |
 | **Emails**               | Resend (envoi des codes OTP et des invitations)                                                                     |
 | **Qualité & formatage**  | ESLint 9 (`@nuxt/eslint`), Prettier 3 (`eslint-plugin-prettier`)                                                    |
+| **Tests unitaires**      | Vitest 5 (`vitest.config.ts`, environnement `node`)                                                                 |
 
 ## Prérequis
 
@@ -77,6 +78,8 @@ Application de listes familiales partagées (_Family lists synced_) — PWA inst
 | `npm run preview`           | Prévisualise le build de production                              |
 | `npm run generate`          | Build purement statique hérité (non utilisé pour le déploiement) |
 | `npm run lint`              | Lance ESLint + Prettier (`--fix`)                                |
+| `npm test`                  | Lance la suite de tests unitaires (Vitest)                       |
+| `npm run test:watch`        | Lance Vitest en mode watch                                       |
 | `npm run db:create`         | Crée la base D1 sur Cloudflare (`wrangler d1 create nest-list`)  |
 | `npm run db:migrate`        | Applique les migrations D1 en local                              |
 | `npm run db:migrate:remote` | Applique les migrations D1 sur la base de production             |
@@ -111,9 +114,22 @@ server/
 ├── utils/                  # db, access, crypto, session, otp, rate-limit, email, validate
 └── database/migrations/    # 0001_init.sql … 0007_trash_list_index.sql
 locales/                    # fr.json, en.json, es.json, zh.json
+tests/                      # Tests unitaires Vitest (server/, composables/, i18n/, helpers/)
 public/                     # manifest.webmanifest, sw.js, icônes, _redirects, _headers, robots.txt
+vitest.config.ts            # Configuration Vitest (alias ~/, @/ et environnement node)
 wrangler.toml               # Binding D1, config migrations et vars non secrètes
 ```
+
+## Tests unitaires
+
+Les tests unitaires utilisent **Vitest** (environnement `node`, sans navigateur ni base D1 réelle) :
+
+- **Lancer la suite** : `npm test` (ou `npm run test:watch` en développement).
+- **CI GitHub Actions** : `.github/workflows/ci.yml` exécute `npm ci`, `npx eslint .` et `npm test` sur chaque `push` vers `main` et chaque `pull_request`.
+- **Couverture actuelle** (11 fichiers, 69 tests) :
+  - `tests/server/` : `validate`, `crypto`, `otp`, `rate-limit`, `access`, `session` (via un mock D1 léger dans `tests/helpers/fakeDb.ts`).
+  - `tests/composables/` : `useAuth`, `useTagColors`, `useDeletedItems`, `useLists` (via des stubs Nuxt dans `tests/helpers/nuxtMocks.ts`).
+  - `tests/i18n/locales.test.ts` : vérifie la parité exacte des clés et l'absence de chaînes vides dans `locales/{fr,en,es,zh}.json`.
 
 ## Base de données & migrations
 
