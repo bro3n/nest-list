@@ -4,38 +4,120 @@ interface PublicList {
   tags: string[];
   items: { id: string; text: string; checked: boolean }[];
   updatedAt: string;
+  revision: number;
 }
 
 const route = useRoute();
 const token = computed(() => route.params.token as string);
+const online = useState<boolean>("net:online", () => true);
 
 const data = ref<PublicList | null>(null);
 const loading = ref(true);
 const notFound = ref(false);
 const loadError = ref(false);
 
+const getStatus = (e: unknown) =>
+  (e as { response?: { status?: number }; statusCode?: number })?.response?.status ??
+  (e as { statusCode?: number })?.statusCode;
+
 const load = async () => {
+  const currentToken = token.value;
   loading.value = true;
   notFound.value = false;
   loadError.value = false;
   try {
-    data.value = await $fetch<PublicList>(`/api/public/${encodeURIComponent(token.value)}`);
+    const res = await $fetch<PublicList>(`/api/public/${encodeURIComponent(currentToken)}`);
+    if (currentToken !== token.value) return;
+    data.value = res;
   } catch (e) {
-    const status =
-      (e as { response?: { status?: number }; statusCode?: number })?.response?.status ??
-      (e as { statusCode?: number })?.statusCode;
-    if (status === 404) {
+    if (currentToken !== token.value) return;
+    if (getStatus(e) === 404) {
+      data.value = null;
       notFound.value = true;
     } else {
       loadError.value = true;
       console.error("[public-list] load failed", e);
     }
   } finally {
-    loading.value = false;
+    if (currentToken === token.value) loading.value = false;
   }
 };
 
 watch(token, load, { immediate: true });
+
+// Lightweight polling (`?rev=N`) while the tab is visible and online.
+// Adaptive cadence matches the authenticated list page: 2s idle, 1s right after a change.
+const IDLE_MS = 2000;
+const ACTIVE_MS = 1000;
+const ACTIVE_WINDOW_MS = 8000;
+let lastRemoteChangeAt = 0;
+let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let polling = false;
+let unmounted = false;
+
+const pollBlocked = () =>
+  unmounted ||
+  loading.value ||
+  notFound.value ||
+  !data.value ||
+  !online.value ||
+  (typeof document !== "undefined" && document.hidden);
+
+const poll = async () => {
+  if (polling || pollBlocked()) return;
+  const currentToken = token.value;
+  const rev = data.value!.revision;
+  polling = true;
+  try {
+    const res = await $fetch<PublicList | { unchanged: true; revision: number }>(
+      `/api/public/${encodeURIComponent(currentToken)}`,
+      { query: { rev } },
+    );
+    if (unmounted || currentToken !== token.value) return;
+    if ("unchanged" in res) return;
+    data.value = res;
+    lastRemoteChangeAt = Date.now();
+  } catch (e) {
+    if (unmounted || currentToken !== token.value) return;
+    // If the owner revoked the public link or deleted the list, reflect it immediately.
+    if (getStatus(e) === 404) {
+      data.value = null;
+      notFound.value = true;
+    }
+    // Transient network / 5xx errors keep the current view and retry on the next tick.
+  } finally {
+    polling = false;
+  }
+};
+
+const scheduleNext = () => {
+  if (unmounted) return;
+  if (pollTimer) clearTimeout(pollTimer);
+  const fast = Date.now() - lastRemoteChangeAt < ACTIVE_WINDOW_MS;
+  pollTimer = setTimeout(runPoll, fast ? ACTIVE_MS : IDLE_MS);
+};
+const runPoll = async () => {
+  await poll();
+  scheduleNext();
+};
+
+const onVisibilityChange = () => {
+  if (!document.hidden) void poll();
+};
+
+watch(online, (isOnline) => {
+  if (isOnline) void poll();
+});
+
+onMounted(() => {
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  scheduleNext();
+});
+onBeforeUnmount(() => {
+  unmounted = true;
+  if (pollTimer) clearTimeout(pollTimer);
+  document.removeEventListener("visibilitychange", onVisibilityChange);
+});
 
 useHead(() => ({
   title: data.value?.title ? `${data.value.title} — Nest List` : "Nest List",
