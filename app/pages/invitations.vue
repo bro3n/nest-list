@@ -1,11 +1,11 @@
 <script setup lang="ts">
 const { invitations, load, accept, decline } = useInvitations();
-const busy = ref<string | null>(null);
+const busy = ref<{ id: string; action: "accept" | "decline" } | null>(null);
 
 onMounted(() => load(true));
 
-const run = async (id: string, fn: (id: string) => Promise<void>) => {
-  busy.value = id;
+const run = async (id: string, action: "accept" | "decline", fn: (id: string) => Promise<void>) => {
+  busy.value = { id, action };
   try {
     await fn(id);
   } finally {
@@ -29,27 +29,38 @@ const run = async (id: string, fn: (id: string) => Promise<void>) => {
         class="flex items-center justify-between gap-3 rounded-lg border border-slate-400 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900"
       >
         <div class="min-w-0">
-          <p class="truncate font-medium">{{ inv.listTitle }}</p>
-          <p class="truncate text-xs text-slate-500 dark:text-slate-400">
-            {{ $t("invitations.from", { email: inv.inviterEmail }) }} ·
-            {{ $t(`share.role.${inv.role}`) }}
+          <p class="font-medium wrap-break-word">{{ inv.listTitle }}</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            <span class="wrap-anywhere sm:hidden">{{ inv.inviterEmail }}</span>
+            <span class="hidden sm:inline">
+              {{ $t("invitations.from", { email: inv.inviterEmail }) }} ·
+            </span>
+            <span class="block sm:inline">{{ $t(`share.role.${inv.role}`) }}</span>
           </p>
         </div>
-        <div class="flex shrink-0 gap-2">
+        <div class="flex shrink-0 flex-col gap-1.5 sm:flex-row sm:gap-2">
           <UButton
+            icon="i-heroicons-check"
             size="sm"
-            :loading="busy === inv.id"
-            :label="$t('invitations.accept')"
-            @click="run(inv.id, accept)"
-          />
+            :loading="busy?.id === inv.id && busy.action === 'accept'"
+            :disabled="busy?.id === inv.id && busy.action !== 'accept'"
+            :aria-label="$t('invitations.accept')"
+            @click="run(inv.id, 'accept', accept)"
+          >
+            <span class="hidden sm:inline">{{ $t("invitations.accept") }}</span>
+          </UButton>
           <UButton
+            icon="i-heroicons-x-mark"
             size="sm"
             color="neutral"
             variant="soft"
-            :disabled="busy === inv.id"
-            :label="$t('invitations.decline')"
-            @click="run(inv.id, decline)"
-          />
+            :loading="busy?.id === inv.id && busy.action === 'decline'"
+            :disabled="busy?.id === inv.id && busy.action !== 'decline'"
+            :aria-label="$t('invitations.decline')"
+            @click="run(inv.id, 'decline', decline)"
+          >
+            <span class="hidden sm:inline">{{ $t("invitations.decline") }}</span>
+          </UButton>
         </div>
       </li>
     </ul>
