@@ -35,13 +35,23 @@ const onLogout = () => {
 
 <template>
   <div>
-    <UButton
-      icon="i-heroicons-bars-3"
-      color="neutral"
-      variant="ghost"
-      :aria-label="$t('nav.title')"
-      @click="open = true"
-    />
+    <UChip
+      :text="invitationCount"
+      :show="isAuthenticated && invitationCount > 0"
+      color="error"
+      inset
+      :ui="{
+        base: 'pointer-events-none h-4 min-w-4 px-1 text-[10px] leading-none font-bold ring-2 ring-slate-200 dark:ring-slate-950',
+      }"
+    >
+      <UButton
+        icon="i-heroicons-bars-3"
+        color="neutral"
+        variant="ghost"
+        :aria-label="$t('nav.title')"
+        @click="open = true"
+      />
+    </UChip>
 
     <USlideover v-model:open="open" :title="$t('nav.title')">
       <template #body>
@@ -88,13 +98,17 @@ const onLogout = () => {
             color="neutral"
             variant="soft"
             block
-            :label="
-              invitationCount > 0
-                ? `${$t('invitations.heading')} (${invitationCount})`
-                : $t('invitations.heading')
-            "
+            :label="$t('invitations.heading')"
             @click="open = false"
-          />
+          >
+            <template v-if="invitationCount > 0" #trailing>
+              <span
+                class="bg-error text-inverted inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] leading-none font-bold tabular-nums"
+              >
+                {{ invitationCount }}
+              </span>
+            </template>
+          </UButton>
 
           <UButton
             v-if="isAuthenticated"

@@ -111,7 +111,10 @@ useHead({
             :text="invitationCount"
             :show="invitationCount > 0"
             color="error"
-            size="2xl"
+            inset
+            :ui="{
+              base: 'pointer-events-none h-4 min-w-4 px-1 text-[10px] leading-none font-bold ring-2 ring-slate-200 dark:ring-slate-950',
+            }"
           >
             <UButton
               to="/invitations"
