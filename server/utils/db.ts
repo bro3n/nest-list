@@ -24,11 +24,11 @@ interface CfEnv {
 }
 
 export const useCfEnv = (event: H3Event): CfEnv => {
-  const env = (event.context.cloudflare as { env?: CfEnv } | undefined)?.env;
+  const env = event.context.cloudflare?.env as Partial<CfEnv> | undefined;
   if (!env?.DB) {
     throw createError({ statusCode: 500, statusMessage: "Cloudflare D1 binding 'DB' unavailable" });
   }
-  return env;
+  return env as CfEnv;
 };
 
 export const useDb = (event: H3Event): D1Database => useCfEnv(event).DB;

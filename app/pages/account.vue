@@ -18,6 +18,9 @@ const openConfirm = () => {
   confirmEmail.value = "";
   showConfirm.value = true;
 };
+const closeConfirm = () => {
+  showConfirm.value = false;
+};
 
 const onDelete = async () => {
   if (!canDelete.value) return;
@@ -79,7 +82,7 @@ const onDelete = async () => {
             color="neutral"
             variant="ghost"
             :label="$t('common.cancel')"
-            @click="showConfirm = false"
+            @click="closeConfirm"
           />
           <UButton
             color="error"

@@ -17,7 +17,7 @@ Application de listes familiales partagées (_Family lists synced_) — PWA inst
 
 | Couche                   | Technologies                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| **Framework & front**    | Nuxt 4 (mode SPA, `ssr: false`), Vue 3.5, `vue-router` 4, TypeScript 5                                              |
+| **Framework & front**    | Nuxt 4 (mode SPA, `ssr: false`), Vue 3.5, `vue-router` 5, TypeScript 5                                              |
 | **UI & style**           | `@nuxt/ui` 4, Tailwind CSS (intégré à Nuxt UI), `@iconify-json/heroicons` (`i-heroicons-*`), mode sombre par défaut |
 | **Interactions**         | `sortablejs` (glisser-déposer chargé à la demande)                                                                  |
 | **Internationalisation** | `@nuxtjs/i18n` 10 (`fr`, `en`, `es`, `zh`, locales en lazy-loading)                                                 |
@@ -27,7 +27,7 @@ Application de listes familiales partagées (_Family lists synced_) — PWA inst
 | **Hébergement & CLI**    | Cloudflare Pages, Wrangler 4 (`nitro-cloudflare-dev` en local)                                                      |
 | **Authentification**     | Email-OTP maison (codes hashés en D1, rate-limit, cookie de session HttpOnly 90 j)                                  |
 | **Emails**               | Resend (envoi des codes OTP et des invitations)                                                                     |
-| **Qualité & formatage**  | ESLint 9 (`@nuxt/eslint`), Prettier 3 (`eslint-plugin-prettier`)                                                    |
+| **Qualité & formatage**  | ESLint 9 (`@nuxt/eslint`), Prettier 3 (`eslint-plugin-prettier`), `vue-tsc` (`nuxt typecheck`)                      |
 | **Tests unitaires**      | Vitest 5 (`vitest.config.ts`, environnement `node`)                                                                 |
 
 ## Prérequis
@@ -78,6 +78,7 @@ Application de listes familiales partagées (_Family lists synced_) — PWA inst
 | `npm run preview`           | Prévisualise le build de production                              |
 | `npm run generate`          | Build purement statique hérité (non utilisé pour le déploiement) |
 | `npm run lint`              | Lance ESLint + Prettier (`--fix`)                                |
+| `npm run typecheck`         | Vérifie le typage TypeScript / Vue (`nuxt typecheck`)            |
 | `npm test`                  | Lance la suite de tests unitaires (Vitest)                       |
 | `npm run test:watch`        | Lance Vitest en mode watch                                       |
 | `npm run db:create`         | Crée la base D1 sur Cloudflare (`wrangler d1 create nest-list`)  |
@@ -125,7 +126,7 @@ wrangler.toml               # Binding D1, config migrations et vars non secrète
 Les tests unitaires utilisent **Vitest** (environnement `node`, sans navigateur ni base D1 réelle) :
 
 - **Lancer la suite** : `npm test` (ou `npm run test:watch` en développement).
-- **CI GitHub Actions** : `.github/workflows/ci.yml` exécute `npm ci`, `npx eslint .` et `npm test` sur chaque `push` vers `main` et chaque `pull_request`.
+- **CI GitHub Actions** : `.github/workflows/ci.yml` exécute `npm ci`, `npx eslint .`, `npm run typecheck` et `npm test` sur chaque `push` vers `main` et chaque `pull_request`.
 - **Couverture actuelle** (11 fichiers, 69 tests) :
   - `tests/server/` : `validate`, `crypto`, `otp`, `rate-limit`, `access`, `session` (via un mock D1 léger dans `tests/helpers/fakeDb.ts`).
   - `tests/composables/` : `useAuth`, `useTagColors`, `useDeletedItems`, `useLists` (via des stubs Nuxt dans `tests/helpers/nuxtMocks.ts`).

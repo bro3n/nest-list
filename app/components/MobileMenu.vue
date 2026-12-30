@@ -19,6 +19,12 @@ const emit = defineEmits<{
 }>();
 
 const open = ref(false);
+const openMenu = () => {
+  open.value = true;
+};
+const closeMenu = () => {
+  open.value = false;
+};
 
 const { count: invitationCount } = useInvitations();
 
@@ -49,7 +55,7 @@ const onLogout = () => {
         color="neutral"
         variant="ghost"
         :aria-label="$t('nav.title')"
-        @click="open = true"
+        @click="openMenu"
       />
     </UChip>
 
@@ -62,7 +68,7 @@ const onLogout = () => {
             icon="i-heroicons-plus"
             block
             :label="$t('lists.add')"
-            @click="open = false"
+            @click="closeMenu"
           />
 
           <UButton
@@ -71,7 +77,7 @@ const onLogout = () => {
             icon="i-heroicons-arrow-right-end-on-rectangle"
             block
             :label="$t('auth.verify')"
-            @click="open = false"
+            @click="closeMenu"
           />
 
           <USelectMenu
@@ -99,7 +105,7 @@ const onLogout = () => {
             variant="soft"
             block
             :label="$t('invitations.heading')"
-            @click="open = false"
+            @click="closeMenu"
           >
             <template v-if="invitationCount > 0" #trailing>
               <span
@@ -118,7 +124,7 @@ const onLogout = () => {
             variant="soft"
             block
             :label="$t('account.heading')"
-            @click="open = false"
+            @click="closeMenu"
           />
 
           <UButton

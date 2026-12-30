@@ -70,6 +70,7 @@ ajoutée **simultanément aux 4 fichiers** `locales/{fr,en,es,zh}.json`.
 | `npm run generate` | Build purement statique, hérité (non utilisé pour le déploiement) |
 | `npm run preview` | Prévisualise le build |
 | `npm run lint` | ESLint + Prettier (`--fix`) |
+| `npm run typecheck` | Vérification TypeScript complète (`nuxt typecheck` via `vue-tsc`) |
 | `npm test` | Tests unitaires Vitest (`vitest run`) |
 | `npm run test:watch` | Tests unitaires Vitest en mode watch |
 | `npm run db:create` | Crée la base D1 (`wrangler d1 create nest-list`) — copier le `database_id` dans `wrangler.toml` |
@@ -84,7 +85,7 @@ ajoutée **simultanément aux 4 fichiers** `locales/{fr,en,es,zh}.json`.
 - Prettier : 2 espaces, point-virgule, double quotes, `printWidth: 100`, `trailingComma: all`.
 - Icônes : `i-heroicons-*`.
 - Tailwind : variantes `dark:` systématiques.
-- Tests : `npm test` couvre `server/utils/*`, les composables clés (`useAuth`, `useTagColors`, `useDeletedItems`, `useLists`) et la parité des clés i18n (`tests/i18n/locales.test.ts`). Utiliser `tests/helpers/fakeDb.ts` et `tests/helpers/nuxtMocks.ts` pour les nouveaux tests. La CI GitHub Actions (`.github/workflows/ci.yml`) lance `npx eslint .` + `npm test`.
+- Tests : `npm test` couvre `server/utils/*`, les composables clés (`useAuth`, `useTagColors`, `useDeletedItems`, `useLists`), la route publique `/api/public/[token]` et la parité des clés i18n (`tests/i18n/locales.test.ts`). Utiliser `tests/helpers/fakeDb.ts` et `tests/helpers/nuxtMocks.ts` pour les nouveaux tests. La CI GitHub Actions (`.github/workflows/ci.yml`) lance `npx eslint .` + `npm run typecheck` + `npm test`.
 
 ## PWA
 

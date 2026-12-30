@@ -16,7 +16,7 @@ const gid = useId();
 // With the tile, pad the mark inside it; without, crop tight to the ink so the
 // glyph keeps a comparable visual weight.
 const viewBox = computed(() => (props.tile ? "0 0 100 100" : "18 20 64 64"));
-const markTransform = computed(() => (props.tile ? "translate(18 18) scale(0.64)" : null));
+const markTransform = computed(() => (props.tile ? "translate(18 18) scale(0.64)" : undefined));
 const checkStroke = computed(() => (props.tile ? "#f3e9d6" : "currentColor"));
 </script>
 

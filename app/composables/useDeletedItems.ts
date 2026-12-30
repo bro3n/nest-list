@@ -79,8 +79,9 @@ export const useDeletedItems = () => {
     // Prepend the new entries (newest first), then cap each list to its limit.
     const counts: Record<string, number> = {};
     deleted.value = [...entries, ...deleted.value].filter((entry) => {
-      counts[entry.listId] = (counts[entry.listId] ?? 0) + 1;
-      return counts[entry.listId] <= MAX_PER_LIST;
+      const next = (counts[entry.listId] ?? 0) + 1;
+      counts[entry.listId] = next;
+      return next <= MAX_PER_LIST;
     });
     $fetch("/api/trash", { method: "POST", body: { entries } }).catch((e) =>
       console.error("[trash] record failed", e),

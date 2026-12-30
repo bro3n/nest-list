@@ -32,9 +32,18 @@ const loading = ref(false);
 const error = ref("");
 
 const showInvite = ref(false);
+const openInvite = () => {
+  showInvite.value = true;
+};
+const selectRole = (nextRole: Role) => {
+  role.value = nextRole;
+};
 
 const transferTarget = ref<ShareMember | null>(null);
 const showTransferConfirm = ref(false);
+const closeTransferConfirm = () => {
+  showTransferConfirm.value = false;
+};
 const transferring = ref(false);
 
 const publicUrl = computed(() => {
@@ -353,7 +362,7 @@ const onConfirmTransfer = async () => {
           icon="i-heroicons-user-plus"
           class="w-full justify-center sm:w-auto"
           :label="$t('share.addMember')"
-          @click="showInvite = true"
+          @click="openInvite"
         />
       </div>
     </template>
@@ -378,14 +387,14 @@ const onConfirmTransfer = async () => {
                 :variant="role === 'editor' ? 'solid' : 'outline'"
                 :label="$t('share.role.editor')"
                 class="flex-1 justify-center"
-                @click="role = 'editor'"
+                @click="selectRole('editor')"
               />
               <UButton
                 color="neutral"
                 :variant="role === 'viewer' ? 'solid' : 'outline'"
                 :label="$t('share.role.viewer')"
                 class="flex-1 justify-center"
-                @click="role = 'viewer'"
+                @click="selectRole('viewer')"
               />
             </UFieldGroup>
           </div>
@@ -413,7 +422,7 @@ const onConfirmTransfer = async () => {
           color="neutral"
           variant="ghost"
           :label="$t('common.cancel')"
-          @click="showTransferConfirm = false"
+          @click="closeTransferConfirm"
         />
         <UButton
           :loading="transferring"

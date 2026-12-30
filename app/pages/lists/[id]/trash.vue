@@ -2,7 +2,6 @@
 import type { DeletedItem } from "~/composables/useDeletedItems";
 
 const route = useRoute();
-const router = useRouter();
 const { locale } = useI18n();
 const { sorted, remove, clear, loadList } = useDeletedItems();
 const { getList, appendItem } = useLists();
@@ -13,6 +12,12 @@ const list = computed(() => getList(id));
 const canEdit = computed(() => list.value?.role === "owner" || list.value?.role === "editor");
 const entries = computed(() => sorted.value.filter((entry) => entry.listId === id));
 const showClearConfirm = ref(false);
+const openClearConfirm = () => {
+  showClearConfirm.value = true;
+};
+const closeClearConfirm = () => {
+  showClearConfirm.value = false;
+};
 const ready = ref(false);
 
 // Always load fresh trash for this list on mount, then keep shared trash synced
@@ -67,11 +72,11 @@ const onClearAll = () => {
 
     <div class="mb-6 flex items-center justify-between gap-4">
       <UButton
+        :to="`/lists/${id}`"
         icon="i-heroicons-arrow-left"
         color="neutral"
         variant="ghost"
         :label="$t('list.back')"
-        @click="router.push(`/lists/${id}`)"
       />
       <UButton
         v-if="list && canEdit && entries.length"
@@ -79,7 +84,7 @@ const onClearAll = () => {
         color="error"
         variant="soft"
         :label="$t('trash.clearAll')"
-        @click="showClearConfirm = true"
+        @click="openClearConfirm"
       />
     </div>
 
@@ -135,7 +140,7 @@ const onClearAll = () => {
               color="neutral"
               variant="ghost"
               :label="$t('common.cancel')"
-              @click="showClearConfirm = false"
+              @click="closeClearConfirm"
             />
             <UButton color="error" :label="$t('trash.clearAll')" @click="onClearAll" />
           </div>

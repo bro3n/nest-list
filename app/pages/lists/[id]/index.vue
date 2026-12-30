@@ -134,8 +134,14 @@ const checkAll = () => {
 // Off by default: rows show checkboxes; toggling on shows move-selection
 // checkboxes on the left (replacing remove) and drag handles on the right.
 const dragMode = ref(false);
+const toggleDragMode = () => {
+  dragMode.value = !dragMode.value;
+};
 const selectedIds = ref<string[]>([]);
 const showMoveModal = ref(false);
+const closeMoveModal = () => {
+  showMoveModal.value = false;
+};
 const moveSearch = ref("");
 const moving = ref(false);
 
@@ -413,8 +419,20 @@ const formatDate = (iso: string) =>
   );
 
 const showDeleteConfirm = ref(false);
+const closeDeleteConfirm = () => {
+  showDeleteConfirm.value = false;
+};
 const showShare = ref(false);
+const openShare = () => {
+  showShare.value = true;
+};
 const showLeaveConfirm = ref(false);
+const openLeaveConfirm = () => {
+  showLeaveConfirm.value = true;
+};
+const closeLeaveConfirm = () => {
+  showLeaveConfirm.value = false;
+};
 
 // Title + tags live in a modal to keep the items front and center. A brand-new
 // list opens it straight away so it gets named first. Edits apply live (optimistic),
@@ -484,11 +502,11 @@ const onLeave = async () => {
 
     <div class="mb-6 flex items-center justify-between gap-4">
       <UButton
+        to="/"
         icon="i-heroicons-arrow-left"
         color="neutral"
         variant="ghost"
         :aria-label="$t('list.back')"
-        @click="router.push('/')"
       >
         <span class="hidden sm:inline">{{ $t("list.back") }}</span>
       </UButton>
@@ -505,11 +523,11 @@ const onLeave = async () => {
         </UButton>
         <UButton
           v-if="listId && canEdit"
+          :to="`/lists/${listId}/trash`"
           icon="i-heroicons-trash"
           color="neutral"
           variant="ghost"
           :aria-label="$t('nav.trash')"
-          @click="router.push(`/lists/${listId}/trash`)"
         >
           <span class="hidden sm:inline">{{ $t("nav.trash") }}</span>
         </UButton>
@@ -519,7 +537,7 @@ const onLeave = async () => {
           color="neutral"
           variant="ghost"
           :aria-label="$t('share.title')"
-          @click="showShare = true"
+          @click="openShare"
         >
           <span class="hidden sm:inline">{{ $t("share.title") }}</span>
         </UButton>
@@ -529,7 +547,7 @@ const onLeave = async () => {
           color="neutral"
           variant="ghost"
           :aria-label="$t('share.leave')"
-          @click="showLeaveConfirm = true"
+          @click="openLeaveConfirm"
         >
           <span class="hidden sm:inline">{{ $t("share.leave") }}</span>
         </UButton>
@@ -654,7 +672,7 @@ const onLeave = async () => {
             :variant="dragMode ? 'solid' : 'soft'"
             :class="dragMode ? 'ms-auto' : ''"
             :label="dragMode ? $t('common.done') : $t('list.reorderMode')"
-            @click="dragMode = !dragMode"
+            @click="toggleDragMode"
           />
         </div>
       </UFormField>
@@ -672,7 +690,7 @@ const onLeave = async () => {
             color="neutral"
             variant="ghost"
             :label="$t('common.cancel')"
-            @click="showDeleteConfirm = false"
+            @click="closeDeleteConfirm"
           />
           <UButton color="error" :label="$t('list.delete')" @click="onDelete" />
         </div>
@@ -691,7 +709,7 @@ const onLeave = async () => {
             color="neutral"
             variant="ghost"
             :label="$t('common.cancel')"
-            @click="showLeaveConfirm = false"
+            @click="closeLeaveConfirm"
           />
           <UButton color="error" :label="$t('share.leave')" @click="onLeave" />
         </div>
@@ -808,7 +826,7 @@ const onLeave = async () => {
             variant="ghost"
             :disabled="moving"
             :label="$t('common.cancel')"
-            @click="showMoveModal = false"
+            @click="closeMoveModal"
           />
         </div>
       </template>

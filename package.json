@@ -12,6 +12,7 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint . --fix",
+    "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:create": "wrangler d1 create nest-list",
@@ -27,7 +28,7 @@
     "sortablejs": "^1.15.7",
     "typescript": "^5.9.2",
     "vue": "^3.5.21",
-    "vue-router": "^4.5.1"
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
     "@iconify-json/heroicons": "^1.2.3",
@@ -38,6 +39,7 @@
     "nitro-cloudflare-dev": "^0.2.2",
     "prettier": "^3.8.1",
     "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.5",
     "wrangler": "^4.120.0"
   }
 }
