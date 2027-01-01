@@ -474,15 +474,29 @@ const onDelete = () => {
   router.push("/");
 };
 
+const leaving = ref(false);
 const onLeave = async () => {
-  showLeaveConfirm.value = false;
-  if (!listId.value || !user.value) return;
+  if (!listId.value || !user.value || leaving.value) return;
+  leaving.value = true;
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
   try {
     await leave(listId.value, user.value.id);
+    showLeaveConfirm.value = false;
+    router.push("/");
   } catch (e) {
     console.error("[share] leave failed", e);
+    toast.add({
+      title: t("share.errorGeneric"),
+      color: "error",
+      icon: "i-heroicons-exclamation-triangle",
+    });
+    scheduleNext();
+  } finally {
+    leaving.value = false;
   }
-  router.push("/");
 };
 </script>
 
@@ -708,10 +722,11 @@ const onLeave = async () => {
           <UButton
             color="neutral"
             variant="ghost"
+            :disabled="leaving"
             :label="$t('common.cancel')"
             @click="closeLeaveConfirm"
           />
-          <UButton color="error" :label="$t('share.leave')" @click="onLeave" />
+          <UButton color="error" :loading="leaving" :label="$t('share.leave')" @click="onLeave" />
         </div>
       </template>
     </UModal>

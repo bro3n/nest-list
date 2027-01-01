@@ -173,4 +173,23 @@ describe("useLists", () => {
     expect(list.items[1]).toMatchObject({ text: "Restored item", checked: false });
     expect(hasPendingWrite(list.id)).toBe(true);
   });
+
+  it("dismissList removes a list locally without calling DELETE and cancels pending writes", async () => {
+    ctx.fetchMock.mockResolvedValue({ ok: true });
+    const { createList, updateList, dismissList, sortedLists, hasPendingWrite } = useLists();
+
+    const list = createList("Shared with me")!;
+    list.role = "editor";
+    updateList(list.id, { title: "Edited before leaving" });
+    expect(hasPendingWrite(list.id)).toBe(true);
+
+    ctx.fetchMock.mockClear();
+    dismissList(list.id);
+
+    expect(sortedLists.value).toEqual([]);
+    expect(hasPendingWrite(list.id)).toBe(false);
+
+    await vi.runAllTimersAsync();
+    expect(ctx.fetchMock).not.toHaveBeenCalled();
+  });
 });

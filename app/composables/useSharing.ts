@@ -1,3 +1,4 @@
+import { getHttpStatus } from "~/composables/useAuth";
 import type { ListRole } from "~/composables/useLists";
 
 export interface ShareMember {
@@ -38,7 +39,15 @@ export const useSharing = () => {
   const revokeInvite = (listId: string, invitationId: string) =>
     $fetch(`/api/lists/${listId}/invitations/${invitationId}`, { method: "DELETE" });
 
-  const leave = (listId: string, myUserId: string) => removeMember(listId, myUserId);
+  const leave = async (listId: string, myUserId: string) => {
+    try {
+      await removeMember(listId, myUserId);
+    } catch (e) {
+      // Already removed by owner or list deleted — access is gone either way.
+      if (getHttpStatus(e) !== 404) throw e;
+    }
+    useLists().dismissList(listId);
+  };
 
   const transfer = (listId: string, userId: string) =>
     $fetch(`/api/lists/${listId}/transfer`, { method: "POST", body: { userId } });

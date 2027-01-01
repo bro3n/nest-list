@@ -298,13 +298,19 @@ export const useLists = () => {
     return normalized;
   };
 
-  const removeList = (id: string) => {
+  // Drops a list locally without issuing a server DELETE (e.g. when a non-owner
+  // leaves a shared list or loses access to it).
+  const dismissList = (id: string) => {
     lists.value = lists.value.filter((list) => list.id !== id);
     clearTimeout(pendingTimer.get(id));
     pendingTimer.delete(id);
     pendingBody.delete(id);
     retryCount.delete(id);
     syncFailing.value = retryCount.size > 0;
+  };
+
+  const removeList = (id: string) => {
+    dismissList(id);
     const del = async () => {
       try {
         const create = creating.get(id);
@@ -390,6 +396,7 @@ export const useLists = () => {
     moveItems,
     toggleFeatured,
     setTags,
+    dismissList,
     removeList,
     load,
     refresh,
