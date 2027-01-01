@@ -19,6 +19,14 @@ export default defineEventHandler(async (event) => {
 
   await requireListRole(event, id, user.id, ["owner", "editor"]);
 
+  const state = await db
+    .prepare("SELECT archived FROM lists WHERE id = ?")
+    .bind(id)
+    .first<{ archived: number }>();
+  if (state?.archived) {
+    throw createError({ statusCode: 409, statusMessage: "list_archived" });
+  }
+
   const body = await readBody<PatchBody>(event);
   const invalid = validateListInput(body ?? {});
   if (invalid) throw createError({ statusCode: 400, statusMessage: invalid });

@@ -1,5 +1,5 @@
 {
-  "nav": { "title": "Nest List", "home": "Inicio", "trash": "Papelera" },
+  "nav": { "title": "Nest List", "home": "Inicio", "trash": "Papelera", "archives": "Archivo" },
   "auth": {
     "title": "Iniciar sesión",
     "subtitle": "Introduce tu correo para recibir un código de acceso.",
@@ -63,7 +63,7 @@
     "heading": "Cuenta",
     "signedInAs": "Sesión iniciada como {email}",
     "dangerZone": "Zona de peligro",
-    "deleteWarning": "Eliminar tu cuenta es permanente. Se eliminan tus listas propias, la papelera y los ajustes. Debes transferir o eliminar las listas que compartes antes de eliminar tu cuenta.",
+    "deleteWarning": "Eliminar tu cuenta es permanente. Tus listas, la papelera y los ajustes se eliminarán. Debes transferir o eliminar las listas que compartes antes de eliminar tu cuenta.",
     "deleteButton": "Eliminar mi cuenta",
     "deleteTitle": "Eliminar cuenta",
     "confirmPrompt": "Escribe {email} para confirmar",
@@ -96,7 +96,9 @@
     "empty": "Aún no hay listas.",
     "allTags": "Todos",
     "noneForTag": "No hay listas para esta etiqueta.",
-    "limitReached": "Has alcanzado el límite de 200 listas."
+    "limitReached": "Has alcanzado el límite de 200 listas.",
+    "archivedHeading": "Listas archivadas",
+    "archivedEmpty": "No hay listas archivadas."
   },
   "list": {
     "untitled": "Sin título",
@@ -105,6 +107,9 @@
     "tagsLabel": "Etiquetas",
     "tagsPlaceholder": "Añadir una etiqueta…",
     "back": "Volver",
+    "archive": "Archivar",
+    "restore": "Restaurar",
+    "restoredToast": "Lista restaurada",
     "delete": "Eliminar",
     "notFound": "Lista no encontrada.",
     "titleLabel": "Título",
@@ -135,6 +140,7 @@
     "checkAll": "Marcar todo",
     "clearChecked": "Limpiar marcados",
     "createdAt": "Creada",
-    "updatedAt": "Modificada"
+    "updatedAt": "Modificada",
+    "archivedAt": "Archivada"
   }
 }

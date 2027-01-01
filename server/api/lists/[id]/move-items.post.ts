@@ -28,6 +28,14 @@ export default defineEventHandler(async (event) => {
   await requireListRole(event, sourceId, user.id, ["owner", "editor"]);
   await requireListRole(event, targetListId, user.id, ["owner", "editor"]);
 
+  const targetState = await db
+    .prepare("SELECT archived FROM lists WHERE id = ?")
+    .bind(targetListId)
+    .first<{ archived: number }>();
+  if (targetState?.archived) {
+    throw createError({ statusCode: 409, statusMessage: "list_archived" });
+  }
+
   const { results: sourceRows } = await db
     .prepare("SELECT id, text, checked FROM list_items WHERE list_id = ? ORDER BY position")
     .bind(sourceId)

@@ -1,5 +1,5 @@
 {
-  "nav": { "title": "Nest List", "home": "Accueil", "trash": "Corbeille" },
+  "nav": { "title": "Nest List", "home": "Accueil", "trash": "Corbeille", "archives": "Archives" },
   "auth": {
     "title": "Connexion",
     "subtitle": "Entrez votre email pour recevoir un code de connexion.",
@@ -63,7 +63,7 @@
     "heading": "Compte",
     "signedInAs": "Connecté en tant que {email}",
     "dangerZone": "Zone de danger",
-    "deleteWarning": "La suppression de ton compte est définitive. Tes listes solo, ta corbeille et tes réglages sont supprimés. Tu dois d'abord transférer ou supprimer les listes que tu partages.",
+    "deleteWarning": "La suppression de ton compte est définitive. Tes listes, ta corbeille et tes réglages seront supprimés. Tu dois d'abord transférer ou supprimer les listes que tu partages.",
     "deleteButton": "Supprimer mon compte",
     "deleteTitle": "Supprimer le compte",
     "confirmPrompt": "Tape {email} pour confirmer",
@@ -96,7 +96,9 @@
     "empty": "Aucune liste pour l'instant.",
     "allTags": "Tous",
     "noneForTag": "Aucune liste pour ce tag.",
-    "limitReached": "Limite de 200 listes atteinte."
+    "limitReached": "Limite de 200 listes atteinte.",
+    "archivedHeading": "Listes archivées",
+    "archivedEmpty": "Aucune liste archivée."
   },
   "list": {
     "untitled": "Sans titre",
@@ -105,6 +107,9 @@
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Ajouter un tag…",
     "back": "Retour",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "restoredToast": "Liste restaurée",
     "delete": "Supprimer",
     "notFound": "Liste introuvable.",
     "titleLabel": "Titre",
@@ -135,6 +140,7 @@
     "checkAll": "Tout cocher",
     "clearChecked": "Nettoyer les cochés",
     "createdAt": "Créée le",
-    "updatedAt": "Modifiée le"
+    "updatedAt": "Modifiée le",
+    "archivedAt": "Archivée le"
   }
 }

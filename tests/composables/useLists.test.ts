@@ -96,6 +96,14 @@ describe("useLists", () => {
 
     const { createList, updateList, hasPendingWrite } = useLists();
     const list = createList("Todo")!;
+    const initialUpdatedAt = list.updatedAt;
+
+    vi.setSystemTime(new Date("2026-12-29T13:00:00Z"));
+    // No-op updates (e.g. blurring an unchanged title input) must not bump updatedAt or queue a write.
+    updateList(list.id, { title: "Todo" });
+    updateList(list.id, { items: [] });
+    expect(list.updatedAt).toBe(initialUpdatedAt);
+    expect(hasPendingWrite(list.id)).toBe(false);
 
     updateList(list.id, { title: "Todo 1" });
     updateList(list.id, { title: "Todo 2" });
@@ -172,6 +180,80 @@ describe("useLists", () => {
     expect(list.items).toHaveLength(2);
     expect(list.items[1]).toMatchObject({ text: "Restored item", checked: false });
     expect(hasPendingWrite(list.id)).toBe(true);
+  });
+
+  it("archives and restores lists, separating sortedLists/allTags from archivedLists", async () => {
+    ctx.fetchMock.mockImplementation(async (url: string, opts?: { method?: string }) => {
+      if (url.endsWith("/archive") && opts?.method === "PUT") return { ok: true, revision: 4 };
+      if (url.endsWith("/archive") && opts?.method === "DELETE") return { ok: true, revision: 5 };
+      return { ok: true };
+    });
+
+    const {
+      createList,
+      setTags,
+      archiveList,
+      restoreList,
+      sortedLists,
+      archivedLists,
+      allTags,
+      applyRemote,
+    } = useLists();
+
+    const first = createList("Vacances")!;
+    first.isPublic = true;
+    const second = createList("Courses")!;
+    setTags(first.id, ["ete"]);
+    setTags(second.id, ["maison"]);
+
+    expect(sortedLists.value.map((l) => l.id)).toEqual([second.id, first.id]);
+    expect(archivedLists.value).toEqual([]);
+    expect(allTags.value).toEqual(["ete", "maison"]);
+
+    archiveList(first.id);
+    await vi.runAllTimersAsync();
+
+    expect(first.archived).toBe(true);
+    expect(first.archivedAt).toBe("2026-12-29T12:00:00.000Z");
+    expect(first.isPublic).toBe(false);
+    expect(first.revision).toBe(4);
+    expect(sortedLists.value.map((l) => l.id)).toEqual([second.id]);
+    expect(archivedLists.value.map((l) => l.id)).toEqual([first.id]);
+    expect(allTags.value).toEqual(["maison"]);
+    expect(ctx.fetchMock).toHaveBeenCalledWith(`/api/lists/${first.id}/archive`, {
+      method: "PUT",
+      body: { archivedAt: "2026-12-29T12:00:00.000Z" },
+    });
+
+    restoreList(first.id);
+    await vi.runAllTimersAsync();
+
+    expect(first.archived).toBe(false);
+    expect(first.archivedAt).toBeNull();
+    expect(first.revision).toBe(5);
+    expect(sortedLists.value).toHaveLength(2);
+    expect(archivedLists.value).toEqual([]);
+    expect(allTags.value).toEqual(["ete", "maison"]);
+    expect(ctx.fetchMock).toHaveBeenCalledWith(`/api/lists/${first.id}/archive`, {
+      method: "DELETE",
+    });
+
+    applyRemote(second.id, {
+      title: "Courses",
+      items: [],
+      tags: ["maison"],
+      updatedAt: second.updatedAt,
+      revision: 10,
+      archived: true,
+      archivedAt: "2026-12-29T16:00:00.000Z",
+    });
+    expect(second.archived).toBe(true);
+    expect(second.archivedAt).toBe("2026-12-29T16:00:00.000Z");
+    expect(archivedLists.value.map((l) => l.id)).toEqual([second.id]);
+
+    // Non-owner archived list is never exposed in archivedLists.
+    second.role = "editor";
+    expect(archivedLists.value).toEqual([]);
   });
 
   it("dismissList removes a list locally without calling DELETE and cancels pending writes", async () => {

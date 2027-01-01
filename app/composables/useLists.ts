@@ -24,6 +24,8 @@ export interface NestList {
   revision?: number;
   shared?: boolean;
   isPublic?: boolean;
+  archived?: boolean;
+  archivedAt?: string | null;
 }
 
 type ListPatch = Partial<Pick<NestList, "title" | "items" | "tags">> & {
@@ -36,6 +38,7 @@ type ListPatch = Partial<Pick<NestList, "title" | "items" | "tags">> & {
 // Hot-path edits (title/items) are debounced per list; a create's POST is
 // awaited before any later PATCH for the same list so they can't race.
 const creating = new Map<string, Promise<unknown>>();
+const archiving = new Map<string, Promise<unknown>>();
 const pendingBody = new Map<string, ListPatch>();
 const pendingTimer = new Map<string, ReturnType<typeof setTimeout>>();
 const retryCount = new Map<string, number>();
@@ -203,16 +206,27 @@ export const useLists = () => {
     loadError.value = false;
   };
 
-  // Featured first, then most recently updated on top within each group.
+  // Active lists only: featured first, then most recently updated on top within each group.
   const sortedLists = computed(() =>
-    [...lists.value].sort((a, b) => {
-      if (!!a.featured !== !!b.featured) return a.featured ? -1 : 1;
-      return b.updatedAt.localeCompare(a.updatedAt);
-    }),
+    lists.value
+      .filter((list) => !list.archived)
+      .sort((a, b) => {
+        if (!!a.featured !== !!b.featured) return a.featured ? -1 : 1;
+        return b.updatedAt.localeCompare(a.updatedAt);
+      }),
+  );
+
+  // Archived lists (owned only — non-owners never see archived lists), sorted by archivedAt/updatedAt desc.
+  const archivedLists = computed(() =>
+    lists.value
+      .filter((list) => !!list.archived && list.role !== "editor" && list.role !== "viewer")
+      .sort((a, b) => (b.archivedAt ?? b.updatedAt).localeCompare(a.archivedAt ?? a.updatedAt)),
   );
 
   const allTags = computed(() =>
-    [...new Set(lists.value.flatMap((list) => list.tags ?? []))].sort((a, b) => a.localeCompare(b)),
+    [
+      ...new Set(lists.value.filter((list) => !list.archived).flatMap((list) => list.tags ?? [])),
+    ].sort((a, b) => a.localeCompare(b)),
   );
 
   const getList = (id: string) => lists.value.find((list) => list.id === id);
@@ -241,6 +255,8 @@ export const useLists = () => {
       updatedAt: now,
       role: "owner",
       revision: 0,
+      archived: false,
+      archivedAt: null,
     };
     lists.value = [list, ...lists.value];
     creating.set(
@@ -249,12 +265,21 @@ export const useLists = () => {
         console.error("[lists] create failed", e),
       ),
     );
-    return list;
+    return lists.value[0]!;
   };
+
+  const itemsEqual = (a: ChecklistItem[], b: ChecklistItem[]) =>
+    a.length === b.length &&
+    a.every(
+      (it, i) => it.id === b[i]?.id && it.text === b[i]?.text && it.checked === b[i]?.checked,
+    );
 
   const updateList = (id: string, patch: Partial<Pick<NestList, "title" | "items">>) => {
     const list = getList(id);
     if (!list) return;
+    const titleChanged = patch.title !== undefined && patch.title !== list.title;
+    const itemsChanged = patch.items !== undefined && !itemsEqual(patch.items, list.items);
+    if (!titleChanged && !itemsChanged) return;
     const updatedAt = new Date().toISOString();
     Object.assign(list, patch, { updatedAt });
     queuePatch(id, { ...patch, updatedAt });
@@ -298,6 +323,45 @@ export const useLists = () => {
     return normalized;
   };
 
+  const setArchived = (id: string, archived: boolean) => {
+    const list = getList(id);
+    if (!list) return;
+    const archivedAt = archived ? new Date().toISOString() : null;
+    list.archived = archived;
+    list.archivedAt = archivedAt;
+    if (archived) list.isPublic = false;
+    const prev = archiving.get(id);
+    const op: Promise<void> = (async () => {
+      try {
+        const create = creating.get(id);
+        if (create) await create;
+        if (archived && pendingBody.has(id)) {
+          await flushNow(id).catch(() => {});
+        }
+        if (prev) await prev;
+        const res = await $fetch<{ revision?: number; archivedAt?: string }>(
+          `/api/lists/${id}/archive`,
+          archived ? { method: "PUT", body: { archivedAt } } : { method: "DELETE" },
+        );
+        if (listsState) {
+          const l = listsState.value.find((x) => x.id === id);
+          if (l) {
+            if (res?.revision != null) l.revision = res.revision;
+            if (archived && res?.archivedAt) l.archivedAt = res.archivedAt;
+          }
+        }
+      } catch (e) {
+        console.error("[lists] archive failed", e);
+      }
+    })().finally(() => {
+      if (archiving.get(id) === op) archiving.delete(id);
+    });
+    archiving.set(id, op);
+  };
+
+  const archiveList = (id: string) => setArchived(id, true);
+  const restoreList = (id: string) => setArchived(id, false);
+
   // Drops a list locally without issuing a server DELETE (e.g. when a non-owner
   // leaves a shared list or loses access to it).
   const dismissList = (id: string) => {
@@ -315,6 +379,8 @@ export const useLists = () => {
       try {
         const create = creating.get(id);
         if (create) await create;
+        const archive = archiving.get(id);
+        if (archive) await archive;
         await $fetch(`/api/lists/${id}`, { method: "DELETE" });
       } catch (e) {
         console.error("[lists] delete failed", e);
@@ -333,6 +399,8 @@ export const useLists = () => {
       tags: string[];
       updatedAt: string;
       revision: number;
+      archived?: boolean;
+      archivedAt?: string | null;
     },
   ) => {
     const list = getList(id);
@@ -342,6 +410,8 @@ export const useLists = () => {
     list.tags = snap.tags;
     list.updatedAt = snap.updatedAt;
     list.revision = snap.revision;
+    if (snap.archived !== undefined) list.archived = snap.archived;
+    if (snap.archivedAt !== undefined) list.archivedAt = snap.archivedAt;
   };
 
   // Moves items atomically from `sourceId` to the end of `targetListId`,
@@ -387,6 +457,7 @@ export const useLists = () => {
     loaded,
     loadError,
     sortedLists,
+    archivedLists,
     allTags,
     getList,
     titleExists,
@@ -396,6 +467,8 @@ export const useLists = () => {
     moveItems,
     toggleFeatured,
     setTags,
+    archiveList,
+    restoreList,
     dismissList,
     removeList,
     load,

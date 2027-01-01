@@ -1,7 +1,11 @@
 <script setup lang="ts">
-const { lists, sortedLists, allTags, toggleFeatured } = useLists();
+const { sortedLists, allTags, toggleFeatured } = useLists();
 
 const activeTag = ref<string | null>(null);
+
+watch(allTags, (tags) => {
+  if (activeTag.value && !tags.includes(activeTag.value)) activeTag.value = null;
+});
 
 const toggleFilter = (tag: string) => {
   activeTag.value = activeTag.value === tag ? null : tag;
@@ -16,30 +20,42 @@ const visibleLists = computed(() =>
 
 <template>
   <div class="w-full py-8">
-    <div v-if="allTags.length" class="mb-4 flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        class="rounded-full px-3 py-1 text-sm font-medium transition"
-        :class="
-          activeTag === null
-            ? 'bg-slate-800 text-white dark:bg-white dark:text-slate-900'
-            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-        "
-        @click="activeTag = null"
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <div v-if="allTags.length" class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="rounded-full px-3 py-1 text-sm font-medium transition"
+          :class="
+            activeTag === null
+              ? 'bg-slate-800 text-white dark:bg-white dark:text-slate-900'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+          "
+          @click="activeTag = null"
+        >
+          {{ $t("lists.allTags") }}
+        </button>
+        <TagChip
+          v-for="tag in allTags"
+          :key="tag"
+          :tag="tag"
+          clickable
+          :active="activeTag === tag"
+          @click="toggleFilter(tag)"
+        />
+      </div>
+      <UButton
+        to="/archives"
+        icon="i-heroicons-archive-box"
+        color="neutral"
+        variant="ghost"
+        class="ms-auto shrink-0"
+        :aria-label="$t('nav.archives')"
       >
-        {{ $t("lists.allTags") }}
-      </button>
-      <TagChip
-        v-for="tag in allTags"
-        :key="tag"
-        :tag="tag"
-        clickable
-        :active="activeTag === tag"
-        @click="toggleFilter(tag)"
-      />
+        <span class="hidden sm:inline">{{ $t("nav.archives") }}</span>
+      </UButton>
     </div>
 
-    <p v-if="!lists.length" class="text-slate-500 dark:text-slate-400">
+    <p v-if="!sortedLists.length" class="text-slate-500 dark:text-slate-400">
       {{ $t("lists.empty") }}
     </p>
     <p v-else-if="!visibleLists.length" class="text-slate-500 dark:text-slate-400">

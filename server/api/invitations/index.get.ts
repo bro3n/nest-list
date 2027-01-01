@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
         "FROM list_invitations i " +
         "JOIN lists l ON l.id = i.list_id " +
         "JOIN users u ON u.id = i.invited_by " +
-        "WHERE i.email = ? AND i.status = 'pending' ORDER BY i.created_at DESC",
+        "WHERE i.email = ? AND i.status = 'pending' AND l.archived = 0 ORDER BY i.created_at DESC",
     )
     .bind(user.email)
     .all<{

@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
 
   const meta = await db
     .prepare(
-      "SELECT l.title, l.tags, l.created_at, l.updated_at, l.revision, o.email AS owner_email, " +
+      "SELECT l.title, l.tags, l.created_at, l.updated_at, l.revision, l.archived, l.archived_at, o.email AS owner_email, " +
         "CASE WHEN p.user_id IS NOT NULL THEN 1 ELSE 0 END AS featured " +
         "FROM lists l JOIN users o ON o.id = l.owner_id " +
         "LEFT JOIN list_pins p ON p.list_id = l.id AND p.user_id = ? " +
@@ -23,6 +23,8 @@ export default defineEventHandler(async (event) => {
       created_at: string;
       updated_at: string;
       revision: number;
+      archived: number;
+      archived_at: string | null;
       owner_email: string;
       featured: number;
     }>();
@@ -49,5 +51,7 @@ export default defineEventHandler(async (event) => {
     role,
     ownerEmail: meta.owner_email,
     revision: meta.revision,
+    archived: !!meta.archived,
+    archivedAt: meta.archived_at,
   };
 });

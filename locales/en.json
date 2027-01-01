@@ -1,5 +1,5 @@
 {
-  "nav": { "title": "Nest List", "home": "Home", "trash": "Trash" },
+  "nav": { "title": "Nest List", "home": "Home", "trash": "Trash", "archives": "Archives" },
   "auth": {
     "title": "Sign in",
     "subtitle": "Enter your email to receive a sign-in code.",
@@ -63,7 +63,7 @@
     "heading": "Account",
     "signedInAs": "Signed in as {email}",
     "dangerZone": "Danger zone",
-    "deleteWarning": "Deleting your account is permanent. Your solo lists, trash and settings are removed. You must transfer or delete any lists you share before deleting your account.",
+    "deleteWarning": "Deleting your account is permanent. Your lists, trash and settings will be removed. You must transfer or delete any lists you share before deleting your account.",
     "deleteButton": "Delete my account",
     "deleteTitle": "Delete account",
     "confirmPrompt": "Type {email} to confirm",
@@ -96,7 +96,9 @@
     "empty": "No lists yet.",
     "allTags": "All",
     "noneForTag": "No lists for this tag.",
-    "limitReached": "You've reached the limit of 200 lists."
+    "limitReached": "You've reached the limit of 200 lists.",
+    "archivedHeading": "Archived lists",
+    "archivedEmpty": "No archived lists."
   },
   "list": {
     "untitled": "Untitled",
@@ -105,6 +107,9 @@
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Add a tag…",
     "back": "Back",
+    "archive": "Archive",
+    "restore": "Restore",
+    "restoredToast": "List restored",
     "delete": "Delete",
     "notFound": "List not found.",
     "titleLabel": "Title",
@@ -135,6 +140,7 @@
     "checkAll": "Check all",
     "clearChecked": "Clear checked",
     "createdAt": "Created",
-    "updatedAt": "Updated"
+    "updatedAt": "Updated",
+    "archivedAt": "Archived"
   }
 }

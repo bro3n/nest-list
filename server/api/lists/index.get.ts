@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
 
   const { results: lists } = await db
     .prepare(
-      "SELECT l.id, l.title, l.tags, l.created_at, l.updated_at, l.revision, " +
+      "SELECT l.id, l.title, l.tags, l.created_at, l.updated_at, l.revision, l.archived, l.archived_at, " +
         "o.email AS owner_email, " +
         "CASE WHEN l.owner_id = ? THEN 'owner' ELSE m.role END AS role, " +
         "CASE WHEN p.user_id IS NOT NULL THEN 1 ELSE 0 END AS featured, " +
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
         "JOIN users o ON o.id = l.owner_id " +
         "LEFT JOIN list_members m ON m.list_id = l.id AND m.user_id = ? " +
         "LEFT JOIN list_pins p ON p.list_id = l.id AND p.user_id = ? " +
-        "WHERE l.owner_id = ? OR m.user_id = ?",
+        "WHERE l.owner_id = ? OR (m.user_id = ? AND l.archived = 0)",
     )
     .bind(user.id, user.id, user.id, user.id, user.id)
     .all<{
@@ -28,6 +28,8 @@ export default defineEventHandler(async (event) => {
       created_at: string;
       updated_at: string;
       revision: number;
+      archived: number;
+      archived_at: string | null;
       owner_email: string;
       role: "owner" | "editor" | "viewer";
       featured: number;
@@ -40,7 +42,8 @@ export default defineEventHandler(async (event) => {
       "SELECT i.id, i.list_id, i.text, i.checked FROM list_items i " +
         "WHERE i.list_id IN (" +
         "SELECT id FROM lists WHERE owner_id = ? " +
-        "UNION SELECT list_id FROM list_members WHERE user_id = ?" +
+        "UNION SELECT m.list_id FROM list_members m JOIN lists l ON l.id = m.list_id " +
+        "WHERE m.user_id = ? AND l.archived = 0" +
         ") ORDER BY i.position",
     )
     .bind(user.id, user.id)
@@ -66,5 +69,7 @@ export default defineEventHandler(async (event) => {
     revision: l.revision,
     shared: !!l.shared,
     isPublic: !!l.is_public,
+    archived: !!l.archived,
+    archivedAt: l.archived_at,
   }));
 });

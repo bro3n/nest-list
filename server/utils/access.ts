@@ -2,7 +2,8 @@ import type { H3Event } from "h3";
 
 export type ListRole = "owner" | "editor" | "viewer";
 
-// The user's role on a list: "owner" (lists.owner_id), a membership role, or null.
+// The user's role on a list: "owner" (lists.owner_id), a membership role on an
+// active (non-archived) list, or null. Archived lists are hidden from non-owners.
 export const getListRole = async (
   event: H3Event,
   listId: string,
@@ -15,7 +16,10 @@ export const getListRole = async (
     .first();
   if (owned) return "owner";
   const member = await db
-    .prepare("SELECT role FROM list_members WHERE list_id = ? AND user_id = ?")
+    .prepare(
+      "SELECT m.role FROM list_members m JOIN lists l ON l.id = m.list_id " +
+        "WHERE m.list_id = ? AND m.user_id = ? AND l.archived = 0",
+    )
     .bind(listId, userId)
     .first<{ role: ListRole }>();
   return member?.role ?? null;

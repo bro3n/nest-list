@@ -9,7 +9,9 @@ const online = useState<boolean>("net:online", () => true);
 
 const id = route.params.id as string;
 const list = computed(() => getList(id));
-const canEdit = computed(() => list.value?.role === "owner" || list.value?.role === "editor");
+const canEdit = computed(
+  () => !list.value?.archived && (list.value?.role === "owner" || list.value?.role === "editor"),
+);
 const entries = computed(() => sorted.value.filter((entry) => entry.listId === id));
 const showClearConfirm = ref(false);
 const openClearConfirm = () => {

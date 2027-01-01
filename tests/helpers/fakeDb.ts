@@ -11,6 +11,7 @@ export interface FakeDbHandlers {
 
 export interface FakeDb {
   queries: RecordedQuery[];
+  batch: (stmts: Array<{ run: () => Promise<unknown> }>) => Promise<unknown[]>;
   prepare: (sql: string) => {
     bind: (...args: unknown[]) => {
       first: <T = unknown>() => Promise<T | null>;
@@ -25,6 +26,11 @@ export const createFakeDb = (handlers: FakeDbHandlers = {}): FakeDb => {
   const queries: RecordedQuery[] = [];
   return {
     queries,
+    async batch(stmts) {
+      const out: unknown[] = [];
+      for (const s of stmts) out.push(await s.run());
+      return out;
+    },
     prepare(sql: string) {
       return {
         bind(...args: unknown[]) {

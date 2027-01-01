@@ -7,9 +7,13 @@ export default defineEventHandler(async (event) => {
   await requireListRole(event, listId, user.id, ["owner"]);
 
   const existing = await db
-    .prepare("SELECT public_token FROM lists WHERE id = ?")
+    .prepare("SELECT public_token, archived FROM lists WHERE id = ?")
     .bind(listId)
-    .first<{ public_token: string | null }>();
+    .first<{ public_token: string | null; archived: number }>();
+
+  if (existing?.archived) {
+    throw createError({ statusCode: 409, statusMessage: "list_archived" });
+  }
 
   if (existing?.public_token) {
     return { publicToken: existing.public_token };

@@ -22,13 +22,14 @@ describe("getListRole", () => {
     expect(db.queries).toHaveLength(1);
   });
 
-  it("returns membership role when user is not the owner", async () => {
+  it("returns membership role when user is not the owner on an active list", async () => {
     const db = createFakeDb({
       first: (sql) => (sql.includes("FROM list_members") ? { role: "editor" } : null),
     });
     vi.stubGlobal("useDb", () => db);
 
     expect(await getListRole(event, "list-1", "user-2")).toBe("editor");
+    expect(db.queries[1]?.sql).toContain("l.archived = 0");
   });
 
   it("returns null when user has no access", async () => {

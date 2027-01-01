@@ -33,6 +33,13 @@ export default defineEventHandler(async (event) => {
   const listIds = [...new Set(entries.map((e) => e.listId))];
   for (const listId of listIds) {
     await requireListRole(event, listId, user.id, ["owner", "editor"]);
+    const state = await db
+      .prepare("SELECT archived FROM lists WHERE id = ?")
+      .bind(listId)
+      .first<{ archived: number }>();
+    if (state?.archived) {
+      throw createError({ statusCode: 409, statusMessage: "list_archived" });
+    }
   }
 
   await db.batch(

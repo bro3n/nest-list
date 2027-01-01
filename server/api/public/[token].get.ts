@@ -11,7 +11,9 @@ export default defineEventHandler(async (event) => {
 
   const db = useDb(event);
   const meta = await db
-    .prepare("SELECT id, title, tags, updated_at, revision FROM lists WHERE public_token = ?")
+    .prepare(
+      "SELECT id, title, tags, updated_at, revision FROM lists WHERE public_token = ? AND archived = 0",
+    )
     .bind(token)
     .first<{
       id: string;

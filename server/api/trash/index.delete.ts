@@ -9,6 +9,13 @@ export default defineEventHandler(async (event) => {
   }
 
   await requireListRole(event, listId, user.id, ["owner", "editor"]);
+  const state = await db
+    .prepare("SELECT archived FROM lists WHERE id = ?")
+    .bind(listId)
+    .first<{ archived: number }>();
+  if (state?.archived) {
+    throw createError({ statusCode: 409, statusMessage: "list_archived" });
+  }
 
   await db.prepare("DELETE FROM deleted_items WHERE list_id = ?").bind(listId).run();
 

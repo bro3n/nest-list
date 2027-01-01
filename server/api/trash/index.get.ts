@@ -37,7 +37,8 @@ export default defineEventHandler(async (event) => {
           "JOIN users u ON u.id = d.user_id " +
           "WHERE d.list_id IN (" +
           "SELECT id FROM lists WHERE owner_id = ? " +
-          "UNION SELECT list_id FROM list_members WHERE user_id = ?" +
+          "UNION SELECT m.list_id FROM list_members m JOIN lists l ON l.id = m.list_id " +
+          "WHERE m.user_id = ? AND l.archived = 0" +
           ") ORDER BY d.deleted_at DESC",
       )
       .bind(user.id, user.id)

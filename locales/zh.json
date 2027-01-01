@@ -1,5 +1,5 @@
 {
-  "nav": { "title": "Nest List", "home": "首页", "trash": "回收站" },
+  "nav": { "title": "Nest List", "home": "首页", "trash": "回收站", "archives": "归档" },
   "auth": {
     "title": "登录",
     "subtitle": "输入你的邮箱以接收登录验证码。",
@@ -63,7 +63,7 @@
     "heading": "账户",
     "signedInAs": "已登录为 {email}",
     "dangerZone": "危险区域",
-    "deleteWarning": "删除账户不可撤销。你的私人清单、回收站和设置将被删除。删除账户前，必须先转让或删除你共享的清单。",
+    "deleteWarning": "删除账户不可撤销。你的清单、回收站和设置将被删除。删除账户前，必须先转让或删除你共享的清单。",
     "deleteButton": "删除我的账户",
     "deleteTitle": "删除账户",
     "confirmPrompt": "输入 {email} 以确认",
@@ -96,7 +96,9 @@
     "empty": "暂无清单。",
     "allTags": "全部",
     "noneForTag": "该标签下暂无清单。",
-    "limitReached": "已达到 200 个清单的上限。"
+    "limitReached": "已达到 200 个清单的上限。",
+    "archivedHeading": "已归档清单",
+    "archivedEmpty": "暂无已归档清单。"
   },
   "list": {
     "untitled": "无标题",
@@ -105,6 +107,9 @@
     "tagsLabel": "标签",
     "tagsPlaceholder": "添加标签…",
     "back": "返回",
+    "archive": "归档",
+    "restore": "恢复",
+    "restoredToast": "清单已恢复",
     "delete": "删除",
     "notFound": "未找到清单。",
     "titleLabel": "标题",
@@ -135,6 +140,7 @@
     "checkAll": "全部勾选",
     "clearChecked": "清除已勾选",
     "createdAt": "创建于",
-    "updatedAt": "更新于"
+    "updatedAt": "更新于",
+    "archivedAt": "归档于"
   }
 }

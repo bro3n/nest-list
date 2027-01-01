@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type Sortable from "sortablejs";
+import { getHttpStatus } from "~/composables/useAuth";
 import type { ChecklistItem, NestList } from "~/composables/useLists";
 
 const route = useRoute();
@@ -14,6 +15,9 @@ const {
   updateList,
   moveItems,
   setTags,
+  archiveList,
+  restoreList,
+  dismissList,
   removeList,
   allTags,
   hasPendingWrite,
@@ -47,13 +51,20 @@ onMounted(() => {
   router.replace("/");
 });
 
-// My role on this list drives what the UI allows. A draft is always "owner".
+// My role and archive state drive what the UI allows. A draft is always "owner".
+// An archived list is read-only for everyone; the owner can still move items out.
+const list = computed(() => (listId.value ? getList(listId.value) : undefined));
+const isArchived = computed(() => !!list.value?.archived);
 const myRole = computed(() => {
   if (isNew || listId.value === null) return "owner";
-  return getList(listId.value)?.role;
+  return list.value?.role;
 });
-const canEdit = computed(() => myRole.value === "owner" || myRole.value === "editor");
 const isOwner = computed(() => myRole.value === "owner");
+const canEdit = computed(
+  () => !isArchived.value && (myRole.value === "owner" || myRole.value === "editor"),
+);
+const canMove = computed(() => canEdit.value || (isArchived.value && isOwner.value));
+const canOpenOptions = computed(() => canEdit.value || (isArchived.value && isOwner.value));
 
 // Realtime sync (polling). `editingField` and pending writes gate the merge so a
 // remote update never clobbers what the local user is typing.
@@ -86,6 +97,19 @@ const ensureTrailingEmpty = () => {
   }
 };
 if (canEdit.value) ensureTrailingEmpty();
+
+watch(canEdit, (editable) => {
+  applyingRemote.value = true;
+  if (editable) {
+    ensureTrailingEmpty();
+  } else {
+    dragMode.value = false;
+    items.value = realItems();
+  }
+  nextTick(() => {
+    applyingRemote.value = false;
+  });
+});
 
 // Enter commits the current item (when it has text) and jumps to the next row,
 // creating a fresh empty one if needed — so on mobile you can add items rapidly:
@@ -179,6 +203,7 @@ const onMoveTo = async (target: NestList) => {
     applyingRemote.value = true;
     items.value = items.value.filter((it) => !movedSet.has(it.id));
     if (canEdit.value) ensureTrailingEmpty();
+    else if (!items.value.length) dragMode.value = false;
     selectedIds.value = [];
     showMoveModal.value = false;
     nextTick(() => {
@@ -223,10 +248,10 @@ const applyDragOrder = () => {
 // SortableJS is loaded on demand (only when reordering) so it stays out of the
 // list page's initial bundle.
 const createSortable = async () => {
-  if (sortable || !listEl.value) return;
+  if (!canEdit.value || sortable || !listEl.value) return;
   const SortableLib = (await import("sortablejs")).default;
   // The user may have left drag mode (or the view) during the await.
-  if (!dragMode.value || sortable || !listEl.value) return;
+  if (!canEdit.value || !dragMode.value || sortable || !listEl.value) return;
   sortable = SortableLib.create(listEl.value, {
     handle: ".drag-handle",
     draggable: ".drag-item",
@@ -244,15 +269,14 @@ const destroySortable = () => {
 // Attach SortableJS only in drag mode: while typing (checkbox mode) it would
 // fight Vue's DOM patching and steal focus / close the mobile keyboard.
 watch(dragMode, (enabled) => {
-  if (enabled) nextTick(createSortable);
-  else {
+  if (enabled) {
+    if (canEdit.value) nextTick(createSortable);
+  } else {
     destroySortable();
     selectedIds.value = [];
   }
 });
 onBeforeUnmount(destroySortable);
-
-const list = computed(() => (listId.value ? getList(listId.value) : undefined));
 
 // "Required" is only shown once the field has been touched, so a brand-new
 // list doesn't greet the user with an error. A duplicate is flagged live.
@@ -300,7 +324,7 @@ const commitTitle = () => {
     // Update the address bar silently: a router navigation here would steal
     // focus from the field the user just tabbed into.
     if (import.meta.client) window.history.replaceState(history.state, "", `/lists/${created.id}`);
-  } else {
+  } else if (clean !== list.value?.title) {
     updateList(listId.value, { title: clean });
   }
 };
@@ -334,6 +358,8 @@ interface RemoteList {
   tags: string[];
   updatedAt: string;
   revision: number;
+  archived?: boolean;
+  archivedAt?: string | null;
 }
 
 // Adaptive cadence: normally every 2s, tightened to 1s for a short window after a
@@ -364,6 +390,8 @@ const mergeRemote = (data: RemoteList) => {
     tags: data.tags,
     updatedAt: data.updatedAt,
     revision: data.revision,
+    archived: data.archived,
+    archivedAt: data.archivedAt,
   });
   lastRemoteChangeAt = Date.now();
   nextTick(() => {
@@ -389,8 +417,12 @@ const poll = async () => {
     if ("unchanged" in data) return;
     if (syncBlocked() || data.id !== listId.value) return; // re-check after the await
     mergeRemote(data);
-  } catch {
-    // 404 (deleted / not yet created) or network — retry on the next tick.
+  } catch (e) {
+    // Non-owner lost access (e.g. owner archived or unshared the list): leave immediately.
+    if (!leaving.value && !isOwner.value && getHttpStatus(e) === 404) {
+      dismissList(id);
+      router.push("/");
+    }
   }
 };
 
@@ -443,7 +475,7 @@ const showEdit = ref(isNew && !overListLimit);
 // is being created (which would shift the layout and steal the button click).
 const editMode = ref(false);
 const openEdit = () => {
-  if (!canEdit.value) return;
+  if (!canOpenOptions.value) return;
   editMode.value = listId.value !== null;
   showEdit.value = true;
 };
@@ -463,7 +495,24 @@ watch(showEdit, (isOpen) => {
   }
 });
 
-// Delete lives inside the edit modal (owner only): close it, then confirm.
+// Archive / delete / restore actions (owner only).
+const onArchive = () => {
+  showEdit.value = false;
+  if (listId.value) archiveList(listId.value);
+  router.push("/");
+};
+
+const onRestore = () => {
+  showEdit.value = false;
+  if (!listId.value) return;
+  restoreList(listId.value);
+  toast.add({
+    title: t("list.restoredToast"),
+    color: "success",
+    icon: "i-heroicons-check-circle",
+  });
+};
+
 const onEditDelete = () => {
   showEdit.value = false;
   showDeleteConfirm.value = true;
@@ -471,7 +520,7 @@ const onEditDelete = () => {
 
 const onDelete = () => {
   if (listId.value) removeList(listId.value);
-  router.push("/");
+  router.push("/archives");
 };
 
 const leaving = ref(false);
@@ -516,7 +565,7 @@ const onLeave = async () => {
 
     <div class="mb-6 flex items-center justify-between gap-4">
       <UButton
-        to="/"
+        :to="isArchived ? '/archives' : '/'"
         icon="i-heroicons-arrow-left"
         color="neutral"
         variant="ghost"
@@ -526,7 +575,17 @@ const onLeave = async () => {
       </UButton>
       <div class="flex items-center gap-2 sm:gap-3">
         <UButton
-          v-if="canEdit"
+          v-if="listId && isOwner && isArchived"
+          icon="i-heroicons-arrow-uturn-left"
+          color="neutral"
+          variant="ghost"
+          :aria-label="$t('list.restore')"
+          @click="onRestore"
+        >
+          <span class="hidden sm:inline">{{ $t("list.restore") }}</span>
+        </UButton>
+        <UButton
+          v-if="canOpenOptions"
           icon="i-heroicons-pencil-square"
           color="neutral"
           variant="ghost"
@@ -546,7 +605,7 @@ const onLeave = async () => {
           <span class="hidden sm:inline">{{ $t("nav.trash") }}</span>
         </UButton>
         <UButton
-          v-if="listId && isOwner"
+          v-if="listId && isOwner && !isArchived"
           icon="i-heroicons-share"
           color="neutral"
           variant="ghost"
@@ -604,7 +663,7 @@ const onLeave = async () => {
               @click="removeItem(item.id)"
             />
             <UCheckbox
-              v-else-if="canEdit && !isAddRow(index) && dragMode"
+              v-else-if="canMove && !isAddRow(index) && dragMode"
               :model-value="selectedIds.includes(item.id)"
               size="lg"
               class="shrink-0 px-1"
@@ -633,7 +692,7 @@ const onLeave = async () => {
               @keydown.enter="onItemEnter(index, $event)"
             />
             <span
-              v-if="dragMode && !isAddRow(index)"
+              v-if="canEdit && dragMode && !isAddRow(index)"
               class="drag-handle flex cursor-grab touch-none text-slate-400 active:cursor-grabbing"
               :aria-label="$t('list.reorder')"
             >
@@ -648,9 +707,9 @@ const onLeave = async () => {
           </div>
         </div>
 
-        <div v-if="canEdit" class="mt-3 flex flex-wrap gap-2">
+        <div v-if="canEdit || (canMove && items.length)" class="mt-3 flex flex-wrap gap-2">
           <UButton
-            v-if="!dragMode"
+            v-if="canEdit && !dragMode"
             icon="i-heroicons-check-circle"
             color="info"
             variant="soft"
@@ -659,7 +718,7 @@ const onLeave = async () => {
             @click="checkAll"
           />
           <UButton
-            v-if="!dragMode"
+            v-if="canEdit && !dragMode"
             icon="i-heroicons-trash"
             color="warning"
             variant="soft"
@@ -681,11 +740,22 @@ const onLeave = async () => {
             @click="openMoveModal"
           />
           <UButton
+            v-if="canEdit"
             :icon="dragMode ? 'i-heroicons-check' : 'i-heroicons-arrows-up-down'"
             color="neutral"
             :variant="dragMode ? 'solid' : 'soft'"
             :class="dragMode ? 'ms-auto' : ''"
             :label="dragMode ? $t('common.done') : $t('list.reorderMode')"
+            @click="toggleDragMode"
+          />
+          <UButton
+            v-else
+            :icon="dragMode ? 'i-heroicons-check' : 'i-heroicons-arrow-right-circle'"
+            color="neutral"
+            :variant="dragMode ? 'solid' : 'soft'"
+            :class="dragMode ? 'ms-auto' : ''"
+            :disabled="!dragMode && !allMoveTargets.length"
+            :label="dragMode ? $t('common.done') : $t('list.move')"
             @click="toggleDragMode"
           />
         </div>
@@ -741,6 +811,7 @@ const onLeave = async () => {
             <UInput
               v-model="title"
               :placeholder="$t('list.untitled')"
+              :disabled="isArchived"
               autofocus
               class="w-full"
               :maxlength="50"
@@ -755,6 +826,7 @@ const onLeave = async () => {
               v-model="tags"
               v-model:search-term="tagSearch"
               :items="tagItems"
+              :disabled="isArchived"
               multiple
               create-item
               :placeholder="$t('list.tagsPlaceholder')"
@@ -775,14 +847,26 @@ const onLeave = async () => {
               <dt>{{ $t("list.updatedAt") }}</dt>
               <dd>{{ formatDate(list.updatedAt) }}</dd>
             </div>
+            <div v-if="isArchived && list.archivedAt" class="flex gap-2">
+              <dt>{{ $t("list.archivedAt") }}</dt>
+              <dd>{{ formatDate(list.archivedAt) }}</dd>
+            </div>
           </dl>
         </div>
       </template>
       <template #footer>
         <div class="flex w-full items-center justify-between gap-2">
           <UButton
-            v-if="listId && isOwner && editMode"
-            icon="i-heroicons-trash"
+            v-if="listId && isOwner && editMode && !isArchived"
+            icon="i-heroicons-archive-box-arrow-down"
+            color="warning"
+            variant="ghost"
+            :label="$t('list.archive')"
+            @click="onArchive"
+          />
+          <UButton
+            v-else-if="listId && isOwner && editMode && isArchived"
+            icon="i-heroicons-archive-box-x-mark"
             color="error"
             variant="ghost"
             :label="$t('list.delete')"
