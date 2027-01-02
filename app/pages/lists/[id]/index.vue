@@ -732,13 +732,22 @@ const onLeave = async () => {
             color="primary"
             variant="soft"
             :disabled="!selectedIds.length || !allMoveTargets.length"
-            :label="
+            :label="$t('list.move')"
+            :aria-label="
               selectedIds.length
                 ? $t('list.moveSelected', { count: selectedIds.length })
                 : $t('list.move')
             "
             @click="openMoveModal"
-          />
+          >
+            <template v-if="selectedIds.length > 0" #trailing>
+              <span
+                class="bg-primary text-inverted inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] leading-none font-bold tabular-nums"
+              >
+                {{ selectedIds.length }}
+              </span>
+            </template>
+          </UButton>
           <UButton
             v-if="canEdit"
             :icon="dragMode ? 'i-heroicons-check' : 'i-heroicons-arrows-up-down'"
