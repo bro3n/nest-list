@@ -64,134 +64,152 @@ useHead({
 </script>
 
 <template>
-  <div
-    class="flex min-h-dvh flex-col bg-slate-200 text-slate-900 dark:bg-slate-950 dark:text-white"
-  >
-    <header class="border-b border-slate-400 dark:border-slate-800">
-      <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3">
-        <NuxtLink to="/" :aria-label="$t('nav.title')" class="shrink-0">
-          <AppLogo :tile="false" />
-        </NuxtLink>
+  <UApp :tooltip="{ delayDuration: 200 }">
+    <div
+      class="flex min-h-dvh flex-col bg-slate-200 text-slate-900 dark:bg-slate-950 dark:text-white"
+    >
+      <header class="border-b border-slate-400 dark:border-slate-800">
+        <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3">
+          <NuxtLink to="/" :aria-label="$t('nav.title')" class="shrink-0">
+            <AppLogo :tile="false" />
+          </NuxtLink>
 
-        <nav class="hidden items-center gap-3 sm:flex">
-          <UButton
-            v-if="isAuthenticated"
-            to="/lists/new"
-            icon="i-heroicons-plus"
-            size="sm"
-            :label="$t('lists.add')"
-          />
-
-          <UButton
-            v-if="!isAuthenticated && isPublicPage"
-            to="/auth"
-            icon="i-heroicons-arrow-right-end-on-rectangle"
-            size="sm"
-            :label="$t('auth.verify')"
-          />
-
-          <USelectMenu
-            :model-value="currentLocaleOption"
-            :items="localeOptions"
-            :search-input="false"
-            class="w-40"
-            @update:model-value="updateLocale"
-          />
-
-          <UButton
-            :icon="isDark ? 'i-heroicons-sun' : 'i-heroicons-moon'"
-            color="neutral"
-            variant="ghost"
-            :aria-label="isDark ? $t('common.lightMode') : $t('common.darkMode')"
-            @click="toggleDark"
-          />
-
-          <UChip
-            v-if="isAuthenticated"
-            :text="invitationCount"
-            :show="invitationCount > 0"
-            color="error"
-            inset
-            :ui="{
-              base: 'pointer-events-none h-4 min-w-4 px-1 text-[10px] leading-none font-bold ring-2 ring-slate-200 dark:ring-slate-950',
-            }"
-          >
+          <nav class="hidden items-center gap-3 sm:flex">
             <UButton
-              to="/invitations"
-              icon="i-heroicons-inbox"
-              color="neutral"
-              variant="ghost"
-              :aria-label="$t('invitations.heading')"
+              v-if="isAuthenticated"
+              to="/lists/new"
+              icon="i-heroicons-plus"
+              size="sm"
+              :label="$t('lists.add')"
             />
-          </UChip>
 
-          <UButton
-            v-if="isAuthenticated"
-            to="/account"
-            icon="i-heroicons-user-circle"
-            color="neutral"
-            variant="ghost"
-            :aria-label="$t('account.heading')"
+            <UButton
+              v-if="!isAuthenticated && isPublicPage"
+              to="/auth"
+              icon="i-heroicons-arrow-right-end-on-rectangle"
+              size="sm"
+              :label="$t('auth.verify')"
+            />
+
+            <USelectMenu
+              :model-value="currentLocaleOption"
+              :items="localeOptions"
+              :search-input="false"
+              class="w-40"
+              @update:model-value="updateLocale"
+            />
+
+            <UTooltip v-if="isAuthenticated" :text="$t('nav.archives')">
+              <UButton
+                to="/archives"
+                icon="i-heroicons-archive-box"
+                color="neutral"
+                variant="ghost"
+                :aria-label="$t('nav.archives')"
+              />
+            </UTooltip>
+
+            <UChip
+              v-if="isAuthenticated"
+              :text="invitationCount"
+              :show="invitationCount > 0"
+              color="error"
+              inset
+              :ui="{
+                base: 'pointer-events-none h-4 min-w-4 px-1 text-[10px] leading-none font-bold ring-2 ring-slate-200 dark:ring-slate-950',
+              }"
+            >
+              <UTooltip :text="$t('invitations.heading')">
+                <UButton
+                  to="/invitations"
+                  icon="i-heroicons-inbox"
+                  color="neutral"
+                  variant="ghost"
+                  :aria-label="$t('invitations.heading')"
+                />
+              </UTooltip>
+            </UChip>
+
+            <UTooltip :text="isDark ? $t('common.lightMode') : $t('common.darkMode')">
+              <UButton
+                :icon="isDark ? 'i-heroicons-sun' : 'i-heroicons-moon'"
+                color="neutral"
+                variant="ghost"
+                :aria-label="isDark ? $t('common.lightMode') : $t('common.darkMode')"
+                @click="toggleDark"
+              />
+            </UTooltip>
+
+            <UTooltip v-if="isAuthenticated" :text="$t('account.heading')">
+              <UButton
+                to="/account"
+                icon="i-heroicons-user-circle"
+                color="neutral"
+                variant="ghost"
+                :aria-label="$t('account.heading')"
+              />
+            </UTooltip>
+
+            <UTooltip v-if="isAuthenticated" :text="$t('auth.logout')">
+              <UButton
+                icon="i-heroicons-arrow-right-on-rectangle"
+                color="neutral"
+                variant="ghost"
+                :aria-label="$t('auth.logout')"
+                @click="onLogout"
+              />
+            </UTooltip>
+          </nav>
+
+          <MobileMenu
+            :locale-options="localeOptions"
+            :current-locale-option="currentLocaleOption"
+            :is-dark="isDark"
+            :is-authenticated="isAuthenticated"
+            :show-login="!isAuthenticated && isPublicPage"
+            class="sm:hidden"
+            @update-locale="updateLocale"
+            @toggle-dark="toggleDark"
+            @logout="onLogout"
           />
+        </div>
+      </header>
 
+      <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4">
+        <div
+          v-if="showConnectionError"
+          class="flex flex-1 flex-col items-center justify-center gap-4 py-12 text-center"
+        >
+          <UIcon name="i-heroicons-signal-slash" class="size-10 text-amber-500" />
+          <p class="max-w-sm text-sm text-slate-600 dark:text-slate-300">
+            {{ $t("sync.connectionError") }}
+          </p>
           <UButton
-            v-if="isAuthenticated"
-            icon="i-heroicons-arrow-right-on-rectangle"
-            color="neutral"
-            variant="ghost"
-            :aria-label="$t('auth.logout')"
-            @click="onLogout"
+            icon="i-heroicons-arrow-path"
+            :loading="retrying || checking"
+            :label="$t('sync.retry')"
+            @click="retryConnection"
           />
-        </nav>
+        </div>
+        <div
+          v-else-if="showInitialLoading"
+          class="flex flex-1 items-center justify-center gap-2 py-12 text-sm text-slate-500 dark:text-slate-400"
+        >
+          <UIcon name="i-heroicons-arrow-path" class="size-5 animate-spin" />
+          <span>{{ $t("sync.loading") }}</span>
+        </div>
+        <NuxtPage v-else />
+      </main>
 
-        <MobileMenu
-          :locale-options="localeOptions"
-          :current-locale-option="currentLocaleOption"
-          :is-dark="isDark"
-          :is-authenticated="isAuthenticated"
-          :show-login="!isAuthenticated && isPublicPage"
-          class="sm:hidden"
-          @update-locale="updateLocale"
-          @toggle-dark="toggleDark"
-          @logout="onLogout"
-        />
-      </div>
-    </header>
+      <footer class="mt-auto border-t border-slate-400 dark:border-slate-800">
+        <div
+          class="mx-auto w-full max-w-5xl px-4 py-2.5 text-center text-xs text-slate-500 select-none sm:py-4 sm:text-sm"
+        >
+          {{ $t("footer.copyright", { year }) }}
+        </div>
+      </footer>
 
-    <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4">
-      <div
-        v-if="showConnectionError"
-        class="flex flex-1 flex-col items-center justify-center gap-4 py-12 text-center"
-      >
-        <UIcon name="i-heroicons-signal-slash" class="size-10 text-amber-500" />
-        <p class="max-w-sm text-sm text-slate-600 dark:text-slate-300">
-          {{ $t("sync.connectionError") }}
-        </p>
-        <UButton
-          icon="i-heroicons-arrow-path"
-          :loading="retrying || checking"
-          :label="$t('sync.retry')"
-          @click="retryConnection"
-        />
-      </div>
-      <div
-        v-else-if="showInitialLoading"
-        class="flex flex-1 items-center justify-center gap-2 py-12 text-sm text-slate-500 dark:text-slate-400"
-      >
-        <UIcon name="i-heroicons-arrow-path" class="size-5 animate-spin" />
-        <span>{{ $t("sync.loading") }}</span>
-      </div>
-      <NuxtPage v-else />
-    </main>
-
-    <footer class="mt-auto border-t border-slate-400 dark:border-slate-800">
-      <div
-        class="mx-auto w-full max-w-5xl px-4 py-2.5 text-center text-xs text-slate-500 select-none sm:py-4 sm:text-sm"
-      >
-        {{ $t("footer.copyright", { year }) }}
-      </div>
-    </footer>
-
-    <PwaUpdateBanner />
-  </div>
+      <PwaUpdateBanner />
+    </div>
+  </UApp>
 </template>

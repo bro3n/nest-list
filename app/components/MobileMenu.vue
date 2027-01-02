@@ -89,12 +89,14 @@ const onLogout = () => {
           />
 
           <UButton
-            :icon="isDark ? 'i-heroicons-sun' : 'i-heroicons-moon'"
+            v-if="isAuthenticated"
+            to="/archives"
+            icon="i-heroicons-archive-box"
             color="neutral"
             variant="soft"
             block
-            :label="isDark ? $t('common.lightMode') : $t('common.darkMode')"
-            @click="emit('toggleDark')"
+            :label="$t('nav.archives')"
+            @click="closeMenu"
           />
 
           <UButton
@@ -115,6 +117,15 @@ const onLogout = () => {
               </span>
             </template>
           </UButton>
+
+          <UButton
+            :icon="isDark ? 'i-heroicons-sun' : 'i-heroicons-moon'"
+            color="neutral"
+            variant="soft"
+            block
+            :label="isDark ? $t('common.lightMode') : $t('common.darkMode')"
+            @click="emit('toggleDark')"
+          />
 
           <UButton
             v-if="isAuthenticated"
